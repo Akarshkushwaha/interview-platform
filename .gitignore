@@ -34,3 +34,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# copied from node_modules by scripts/copy-assets.mjs
+/public/excalidraw/
+
+# playwright
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/
+/tests/e2e/.shots/

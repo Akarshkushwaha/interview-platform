@@ -1,8 +1,8 @@
+import type { WebhookEvent } from "@clerk/nextjs/server";
 import { httpRouter } from "convex/server";
-import { httpAction } from "./_generated/server";
-import { WebhookEvent } from "@clerk/nextjs/server";
 import { Webhook } from "svix";
-import { api } from "./_generated/api";
+import { internal } from "./_generated/api";
+import { httpAction } from "./_generated/server";
 
 const http = httpRouter();
 
@@ -10,60 +10,41 @@ http.route({
   path: "/clerk-webhook",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const webhookSecret = process.env.CLERK_WEBHOOK_SECRET;
-    if (!webhookSecret) {
-      throw new Error("Missing CLERK_WEBHOOK_SECRET environment variable");
+    const secret = process.env.CLERK_WEBHOOK_SECRET;
+    if (!secret) {
+      console.error("CLERK_WEBHOOK_SECRET is not set");
+      return new Response("Webhook is not configured", { status: 500 });
     }
 
-    const svix_id = request.headers.get("svix-id");
-    const svix_signature = request.headers.get("svix-signature");
-    const svix_timestamp = request.headers.get("svix-timestamp");
-
-    if (!svix_id || !svix_signature || !svix_timestamp) {
-      return new Response("No svix headers found", {
-        status: 400,
-      });
-    }
-
-    const payload = await request.json();
-    const body = JSON.stringify(payload);
-
-    const wh = new Webhook(webhookSecret);
-    let evt: WebhookEvent;
-
+    // The signature covers the exact bytes Clerk sent, so verify before parsing.
+    const body = await request.text();
+    let event: WebhookEvent;
     try {
-      evt = wh.verify(body, {
-        "svix-id": svix_id,
-        "svix-timestamp": svix_timestamp,
-        "svix-signature": svix_signature,
+      event = new Webhook(secret).verify(body, {
+        "svix-id": request.headers.get("svix-id") ?? "",
+        "svix-timestamp": request.headers.get("svix-timestamp") ?? "",
+        "svix-signature": request.headers.get("svix-signature") ?? "",
       }) as WebhookEvent;
-    } catch (err) {
-      console.error("Error verifying webhook:", err);
-      return new Response("Error occurred", { status: 400 });
+    } catch {
+      return new Response("Invalid signature", { status: 400 });
     }
 
-    const eventType = evt.type;
-
-    if (eventType === "user.created") {
-      const { id, email_addresses, first_name, last_name, image_url } = evt.data;
-
-      const email = email_addresses[0].email_address;
-      const name = `${first_name || ""} ${last_name || ""}`.trim();
-
-      try {
-        await ctx.runMutation(api.users.syncUser, {
-          clerkId: id,
-          email,
-          name,
-          image: image_url,
-        });
-      } catch (error) {
-        console.log("Error creating user:", error);
-        return new Response("Error creating user", { status: 500 });
-      }
+    if (event.type === "user.created" || event.type === "user.updated") {
+      const { id, email_addresses, primary_email_address_id, first_name, last_name, image_url } = event.data;
+      const primary =
+        email_addresses.find((address) => address.id === primary_email_address_id) ?? email_addresses[0];
+      await ctx.runMutation(internal.users.syncFromWebhook, {
+        clerkId: id,
+        name: `${first_name ?? ""} ${last_name ?? ""}`.trim(),
+        email: primary?.email_address ?? "",
+        emailVerified: primary?.verification?.status === "verified",
+        image: image_url,
+      });
+    } else if (event.type === "user.deleted" && event.data.id) {
+      await ctx.runMutation(internal.users.deleteFromWebhook, { clerkId: event.data.id });
     }
 
-    return new Response("Webhook processed successfully", { status: 200 });
+    return new Response(null, { status: 200 });
   }),
 });
 

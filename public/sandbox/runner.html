@@ -1,0 +1,205 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Code sandbox</title>
+<script>
+  // Lives in a sandboxed iframe with a throwaway origin. Each run gets a fresh worker, so code can
+  // be stopped at any moment and nothing carries over from one run to the next.
+  const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.0/full/";
+  const LOAD_TIMEOUT_MS = 60000;
+
+  function shared() {
+    const MAX_OUTPUT = 20000;
+    const lines = [];
+    let size = 0;
+    self.print = (...parts) => {
+      if (size > MAX_OUTPUT) return;
+      const line = parts.map((p) => (typeof p === "string" ? p : self.show(p))).join(" ");
+      size += line.length + 1;
+      lines.push(size > MAX_OUTPUT ? "(output cut off here)" : line);
+    };
+    self.output = () => lines.join("\n");
+    self.show = (value) => {
+      if (value === undefined) return "undefined";
+      if (typeof value === "function") return "[function]";
+      if (value instanceof Error) return String(value);
+      if (value instanceof Map) return "Map " + self.show([...value]);
+      if (value instanceof Set) return "Set " + self.show([...value]);
+      try {
+        const text = JSON.stringify(value);
+        return text === undefined ? String(value) : text.slice(0, 2000);
+      } catch {
+        return String(value);
+      }
+    };
+    self.same = (a, b, unordered) => {
+      if (unordered && Array.isArray(a) && Array.isArray(b)) {
+        const key = (list) => list.map((x) => JSON.stringify(x)).sort();
+        return self.same(key(a), key(b), false);
+      }
+      if (Object.is(a, b) || (a === 0 && b === 0)) return true;
+      if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+      if (Array.isArray(a) !== Array.isArray(b)) return false;
+      const keys = Object.keys(a);
+      return keys.length === Object.keys(b).length && keys.every((k) => self.same(a[k], b[k], false));
+    };
+  }
+
+  function javascriptWorker() {
+    const post = self.postMessage.bind(self);
+    self.onmessage = async ({ data: job }) => {
+      for (const name of ["log", "info", "warn", "error", "debug"]) console[name] = self.print;
+      post({ type: "running" });
+      const started = performance.now();
+      const tests = [];
+      let error;
+      try {
+        const hasEntry = /^[A-Za-z_$][\w$]*$/.test(job.entry || "") && job.tests.length > 0;
+        const tail = hasEntry ? `\n;return typeof ${job.entry} === "function" ? ${job.entry} : undefined;` : "";
+        const AsyncFunction = (async () => {}).constructor;
+        const fn = await new AsyncFunction(job.code + tail)();
+        if (hasEntry && !fn) error = `Could not find a function called ${job.entry}.`;
+        else if (hasEntry) {
+          for (const { args, expected } of job.tests) {
+            const input = args.map(self.show).join(", ");
+            try {
+              const copy = structuredClone(args);
+              const returned = await fn(...copy);
+              const actual = job.compare === "firstArg" ? copy[0] : returned;
+              tests.push({
+                pass: self.same(actual, expected, job.unordered),
+                input,
+                expected: self.show(expected),
+                actual: self.show(actual),
+              });
+            } catch (e) {
+              tests.push({ pass: false, input, expected: self.show(expected), actual: "", error: String(e) });
+            }
+          }
+        }
+      } catch (e) {
+        error = String(e);
+      }
+      post({
+        type: "done",
+        result: { status: error ? "error" : "ok", error, output: self.output(), tests, ms: performance.now() - started },
+      });
+    };
+  }
+
+  function pythonWorker() {
+    const post = self.postMessage.bind(self);
+    self.onmessage = async ({ data: job }) => {
+      let python;
+      try {
+        importScripts(self.PYODIDE + "pyodide.js");
+        python = await loadPyodide({ indexURL: self.PYODIDE });
+      } catch (e) {
+        post({
+          type: "done",
+          result: { status: "error", error: "Python could not be loaded. Check your connection.", output: "", tests: [], ms: 0 },
+        });
+        return;
+      }
+      python.setStdout({ batched: self.print });
+      python.setStderr({ batched: self.print });
+      post({ type: "running" });
+      const started = performance.now();
+      const tests = [];
+      let error;
+      const clean = (e) => {
+        const text = String(e.message || e).trim();
+        const at = text.indexOf('File "<exec>"');
+        return (at >= 0 ? text.slice(at) : text).slice(-1500);
+      };
+      try {
+        python.runPython(job.code);
+        if (job.entry && job.tests.length) {
+          const fn = python.globals.get(job.entry);
+          if (!fn) error = `Could not find a function called ${job.entry}.`;
+          else {
+            // Compare as JSON inside Python so tuples, lists and True/true line up.
+            const call = python.runPython(`
+def __call(fn, args_json, first_arg):
+    import json
+    args = json.loads(args_json)
+    value = fn(*args)
+    return json.dumps(args[0] if first_arg else value, default=lambda v: sorted(v) if isinstance(v, (set, frozenset)) else str(v))
+__call`);
+            for (const { args, expected } of job.tests) {
+              const input = args.map(self.show).join(", ");
+              try {
+                const actual = JSON.parse(call(fn, JSON.stringify(args), job.compare === "firstArg"));
+                tests.push({
+                  pass: self.same(actual, expected, job.unordered),
+                  input,
+                  expected: self.show(expected),
+                  actual: self.show(actual),
+                });
+              } catch (e) {
+                tests.push({ pass: false, input, expected: self.show(expected), actual: "", error: clean(e) });
+              }
+            }
+          }
+        }
+      } catch (e) {
+        error = clean(e);
+      }
+      post({
+        type: "done",
+        result: { status: error ? "error" : "ok", error, output: self.output(), tests, ms: performance.now() - started },
+      });
+    };
+  }
+
+  let current = null;
+
+  function end() {
+    if (!current) return;
+    clearTimeout(current.timer);
+    current.worker.terminate();
+    URL.revokeObjectURL(current.url);
+    current = null;
+  }
+
+  addEventListener("message", ({ source, data }) => {
+    if (source !== parent) return;
+    if (data.type === "stop") {
+      if (current?.id === data.id) end();
+      return;
+    }
+    if (data.type !== "run") return;
+    end();
+
+    const { job } = data;
+    const reply = (message) => parent.postMessage({ id: job.id, ...message }, "*");
+    const fail = (status, error) => {
+      end();
+      reply({ type: "done", result: { status, error, output: "", tests: [], ms: 0 } });
+    };
+
+    const body = job.language === "python" ? pythonWorker : javascriptWorker;
+    const source_ = `self.PYODIDE=${JSON.stringify(PYODIDE)};(${shared})();(${body})();`;
+    const url = URL.createObjectURL(new Blob([source_], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    current = { id: job.id, worker, url, timer: setTimeout(() => fail("error", "The sandbox took too long to start."), LOAD_TIMEOUT_MS) };
+
+    worker.onmessage = ({ data: message }) => {
+      if (message.type === "running") {
+        // Only once, or code could keep restarting its own time limit.
+        if (current.started) return;
+        current.started = true;
+        clearTimeout(current.timer);
+        current.timer = setTimeout(
+          () => fail("timeout", `Stopped after ${job.timeoutMs / 1000} seconds. Look for a loop that never ends.`),
+          job.timeoutMs
+        );
+        reply(message);
+      } else if (message.type === "done") {
+        end();
+        reply(message);
+      }
+    };
+    worker.onerror = (event) => fail("error", event.message || "The code could not be run.");
+    worker.postMessage(job);
+  });
+</script>

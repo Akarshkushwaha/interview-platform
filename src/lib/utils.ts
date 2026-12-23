@@ -1,93 +1,94 @@
-import { clsx, type ClassValue } from "clsx";
-import { addHours, intervalToDuration, isAfter, isBefore, isWithinInterval } from "date-fns";
+import { type ClassValue, clsx } from "clsx";
+import { ConvexError } from "convex/values";
+import { format, isToday, isTomorrow, isYesterday } from "date-fns";
+import type { FunctionReturnType } from "convex/server";
 import { twMerge } from "tailwind-merge";
-import { Doc } from "../../convex/_generated/dataModel";
+import type { api } from "../../convex/_generated/api";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-type Interview = Doc<"interviews">;
-type User = Doc<"users">;
+export type Interview = FunctionReturnType<typeof api.interviews.listMine>[number];
+export type Assignment = FunctionReturnType<typeof api.assignments.listMine>[number];
 
-export const groupInterviews = (interviews: Interview[]) => {
-  if (!interviews) return {};
+const MINUTE = 60_000;
+/** The room opens a little early so people can check their camera. */
+export const EARLY_JOIN_MS = 15 * MINUTE;
 
-  return interviews.reduce((acc: any, interview: Interview) => {
-    const date = new Date(interview.startTime);
-    const now = new Date();
+export type Phase = "upcoming" | "live" | "overdue" | "completed" | "succeeded" | "failed" | "cancelled";
 
-    if (interview.status === "succeeded") {
-      acc.succeeded = [...(acc.succeeded || []), interview];
-    } else if (interview.status === "failed") {
-      acc.failed = [...(acc.failed || []), interview];
-    } else if (isBefore(date, now)) {
-      acc.completed = [...(acc.completed || []), interview];
-    } else if (isAfter(date, now)) {
-      acc.upcoming = [...(acc.upcoming || []), interview];
-    }
+/**
+ * Where an interview stands right now. "overdue" means its time has passed but nobody closed it,
+ * which is different from completed: the room still works and an interviewer can still close it.
+ */
+export function phaseOf(interview: Interview, now: number): Phase {
+  if (interview.status !== "upcoming") return interview.status as Phase;
+  if (now < interview.startTime - EARLY_JOIN_MS) return "upcoming";
+  if (now <= interview.startTime + interview.durationMinutes * MINUTE) return "live";
+  return "overdue";
+}
 
-    return acc;
-  }, {});
-};
+export const isJoinable = (phase: Phase) => phase === "live" || phase === "overdue";
 
-export const getCandidateInfo = (users: User[], candidateId: string) => {
-  const candidate = users?.find((user) => user.clerkId === candidateId);
-  return {
-    name: candidate?.name || "Unknown Candidate",
-    image: candidate?.image || "",
-    initials:
-      candidate?.name
-        ?.split(" ")
-        .map((n) => n[0])
-        .join("") || "UC",
-  };
-};
+export function dayLabel(time: number) {
+  if (isToday(time)) return "Today";
+  if (isTomorrow(time)) return "Tomorrow";
+  if (isYesterday(time)) return "Yesterday";
+  return format(time, "EEEE d MMMM");
+}
 
-export const getInterviewerInfo = (users: User[], interviewerId: string) => {
-  const interviewer = users?.find((user) => user.clerkId === interviewerId);
-  return {
-    name: interviewer?.name || "Unknown Interviewer",
-    image: interviewer?.image,
-    initials:
-      interviewer?.name
-        ?.split(" ")
-        .map((n) => n[0])
-        .join("") || "UI",
-  };
-};
+export const timeLabel = (time: number) => format(time, "h:mm a");
 
-export const calculateRecordingDuration = (startTime: string, endTime: string) => {
-  const start = new Date(startTime);
-  const end = new Date(endTime);
+export function clock(ms: number) {
+  const total = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+}
 
-  const duration = intervalToDuration({ start, end });
+/** "in 3 days", "in 25 min", "2 h ago" */
+export function relative(time: number, now: number) {
+  const minutes = Math.round(Math.abs(time - now) / MINUTE);
+  if (minutes < 1) return "now";
+  const size =
+    minutes < 60
+      ? `${minutes} min`
+      : minutes < 48 * 60
+        ? `${Math.round(minutes / 60)} h`
+        : `${Math.round(minutes / 1440)} days`;
+  return time > now ? `in ${size}` : `${size} ago`;
+}
 
-  if (duration.hours && duration.hours > 0) {
-    return `${duration.hours}:${String(duration.minutes).padStart(2, "0")}:${String(
-      duration.seconds
-    ).padStart(2, "0")}`;
+export function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("") || "?"
+  );
+}
+
+/** The backend's own message when it has one, otherwise a plain fallback. */
+export function errorMessage(error: unknown, fallback = "Something went wrong. Please try again.") {
+  if (error instanceof ConvexError && typeof error.data === "string") return error.data;
+  return fallback;
+}
+
+/** Accepts a full room or invite link, or a bare room code. Returns the path to open, or null. */
+export function parseRoomLink(input: string): string | null {
+  const value = input.trim();
+  const code = /^[A-Za-z0-9-]{8,80}$/;
+  if (/^[0-9a-f]{64}$/.test(value)) return `/invite/${value}`;
+  if (code.test(value)) return `/meeting/${value}`;
+  try {
+    const [, kind, id] = new URL(value).pathname.split("/");
+    if ((kind === "meeting" || kind === "invite") && code.test(id ?? "")) return `/${kind}/${id}`;
+  } catch {
+    // Not a link
   }
-
-  if (duration.minutes && duration.minutes > 0) {
-    return `${duration.minutes}:${String(duration.seconds).padStart(2, "0")}`;
-  }
-
-  return `${duration.seconds} seconds`;
-};
-
-export const getMeetingStatus = (interview: Interview) => {
-  const now = new Date();
-  const interviewStartTime = interview.startTime;
-  const endTime = addHours(interviewStartTime, 1);
-
-  if (
-    interview.status === "completed" ||
-    interview.status === "failed" ||
-    interview.status === "succeeded"
-  )
-    return "completed";
-  if (isWithinInterval(now, { start: interviewStartTime, end: endTime })) return "live";
-  if (isBefore(now, interviewStartTime)) return "upcoming";
-  return "completed";
-};
+  return null;
+}

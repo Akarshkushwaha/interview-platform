@@ -1,35 +1,41 @@
-import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import { fail, getUser, requireParticipant, text } from "./lib/auth";
 
-// add a new comment
-export const addComment = mutation({
-  args: {
-    interviewId: v.id("interviews"),
-    content: v.string(),
-    rating: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthorized");
-
-    return await ctx.db.insert("comments", {
-      interviewId: args.interviewId,
-      content: args.content,
-      rating: args.rating,
-      interviewerId: identity.subject,
+export const add = mutation({
+  args: { interviewId: v.id("interviews"), content: v.string(), rating: v.number() },
+  handler: async (ctx, { interviewId, content, rating }) => {
+    const { user } = await requireParticipant(ctx, interviewId, "interviewer");
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) fail("Choose a rating from 1 to 5.");
+    await ctx.db.insert("comments", {
+      interviewId,
+      rating,
+      content: text(content, "Feedback", 4000, true),
+      interviewerId: user.clerkId,
     });
   },
 });
 
-// get all comments for an interview
-export const getComments = query({
+/** Interviewers only. A candidate gets an error, never an empty list that hints at something hidden. */
+export const list = query({
   args: { interviewId: v.id("interviews") },
-  handler: async (ctx, args) => {
+  handler: async (ctx, { interviewId }) => {
+    await requireParticipant(ctx, interviewId, "interviewer");
     const comments = await ctx.db
       .query("comments")
-      .withIndex("by_interview_id", (q) => q.eq("interviewId", args.interviewId))
+      .withIndex("by_interview_id", (q) => q.eq("interviewId", interviewId))
       .collect();
-
-    return comments;
+    return await Promise.all(
+      comments.map(async (comment) => {
+        const author = await getUser(ctx, comment.interviewerId);
+        return {
+          _id: comment._id,
+          createdAt: comment._creationTime,
+          content: comment.content,
+          rating: comment.rating,
+          author: { name: author?.name ?? "Former interviewer", image: author?.image },
+        };
+      })
+    );
   },
 });
