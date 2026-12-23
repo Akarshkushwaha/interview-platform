@@ -70,6 +70,8 @@ export function useRunner() {
         code,
         entry: request.entry,
         tests: request.tests ?? [],
+        kinds: request.kinds ?? [],
+        returnKind: request.returnKind ?? "json",
         compare: request.compare ?? "return",
         unordered: request.unordered ?? false,
         timeoutMs: TIMEOUT_MS[language],

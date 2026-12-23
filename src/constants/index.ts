@@ -1,8 +1,21 @@
 // Pure data: imported by both the web app and the Convex functions, so keep it
 // free of React or icon imports.
+import { LANGUAGE_IDS, type CodeQuestion, type LanguageId } from "./question";
+import { ARRAYS } from "./questions/arrays";
+import { BACKTRACKING } from "./questions/backtracking";
+import { BINARY_SEARCH } from "./questions/binary-search";
+import { DYNAMIC_PROGRAMMING } from "./questions/dynamic-programming";
+import { GRAPHS } from "./questions/graphs";
+import { GREEDY } from "./questions/greedy";
+import { HEAPS } from "./questions/heaps";
+import { LINKED_LISTS } from "./questions/linked-lists";
+import { SLIDING_WINDOW } from "./questions/sliding-window";
+import { STACKS } from "./questions/stacks";
+import { TREES } from "./questions/trees";
+import { TWO_POINTERS } from "./questions/two-pointers";
 
-export const LANGUAGE_IDS = ["javascript", "typescript", "python", "java"] as const;
-export type LanguageId = (typeof LANGUAGE_IDS)[number];
+export { LANGUAGE_IDS, TOPICS } from "./question";
+export type { CodeQuestion, Json, Kind, LanguageId, TestCase, Topic } from "./question";
 
 export const LANGUAGES: { id: LanguageId; name: string; runnable: boolean }[] = [
   { id: "javascript", name: "JavaScript", runnable: true },
@@ -11,325 +24,25 @@ export const LANGUAGES: { id: LanguageId; name: string; runnable: boolean }[] = 
   { id: "java", name: "Java", runnable: false },
 ];
 
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-
-export interface TestCase {
-  args: Json[];
-  expected: Json;
-}
-
-export interface CodeQuestion {
-  id: string;
-  title: string;
-  difficulty: "Easy" | "Medium" | "Hard";
-  minutes: number;
-  description: string;
-  examples: { input: string; output: string; explanation?: string }[];
-  constraints?: string[];
-  starterCode: Record<LanguageId, string>;
-  /** Function the runner calls, per runnable language. */
-  entry: { js: string; python: string };
-  tests: TestCase[];
-  /** "return" compares the return value, "firstArg" compares args[0] after the call. */
-  compare?: "return" | "firstArg";
-  /** Ignore order at the top level when comparing. */
-  unordered?: boolean;
-}
-
-interface Signature {
-  js: string;
-  python: string;
-  params: [name: string, ts: string, java: string][];
-  returns: [ts: string, java: string];
-}
-
-function starters({ js, python, params, returns }: Signature): Record<LanguageId, string> {
-  const names = params.map(([name]) => name);
-  const snake = names.map((n) => n.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`));
-  return {
-    javascript: `function ${js}(${names.join(", ")}) {\n  // Write your solution here\n\n}\n`,
-    typescript: `function ${js}(${params
-      .map(([name, ts]) => `${name}: ${ts}`)
-      .join(", ")}): ${returns[0]} {\n  // Write your solution here\n\n}\n`,
-    python: `def ${python}(${snake.join(", ")}):\n    # Write your solution here\n    pass\n`,
-    java: `class Solution {\n    public ${returns[1]} ${js}(${params
-      .map(([name, , java]) => `${java} ${name}`)
-      .join(", ")}) {\n        // Write your solution here\n\n    }\n}\n`,
-  };
-}
-
 export const CODING_QUESTIONS: CodeQuestion[] = [
-  {
-    id: "two-sum",
-    title: "Two Sum",
-    difficulty: "Easy",
-    minutes: 15,
-    description:
-      "Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`.\n\nEach input has exactly one solution, and you may not use the same element twice. The two indices can be in any order.",
-    examples: [
-      {
-        input: "nums = [2,7,11,15], target = 9",
-        output: "[0,1]",
-        explanation: "nums[0] + nums[1] == 9, so the answer is [0, 1].",
-      },
-      { input: "nums = [3,2,4], target = 6", output: "[1,2]" },
-    ],
-    constraints: ["2 ≤ nums.length ≤ 10⁴", "-10⁹ ≤ nums[i], target ≤ 10⁹", "Only one valid answer exists."],
-    entry: { js: "twoSum", python: "two_sum" },
-    starterCode: starters({
-      js: "twoSum",
-      python: "two_sum",
-      params: [["nums", "number[]", "int[]"], ["target", "number", "int"]],
-      returns: ["number[]", "int[]"],
-    }),
-    unordered: true,
-    tests: [
-      { args: [[2, 7, 11, 15], 9], expected: [0, 1] },
-      { args: [[3, 2, 4], 6], expected: [1, 2] },
-      { args: [[3, 3], 6], expected: [0, 1] },
-      { args: [[-4, 10, 1, 4], 0], expected: [0, 3] },
-    ],
-  },
-  {
-    id: "reverse-string",
-    title: "Reverse String",
-    difficulty: "Easy",
-    minutes: 10,
-    description:
-      "Reverse an array of characters `s`.\n\nModify the input array in place with O(1) extra memory. The tests check the array itself, not a return value.",
-    examples: [
-      { input: 's = ["h","e","l","l","o"]', output: '["o","l","l","e","h"]' },
-      { input: 's = ["H","a","n","n","a","h"]', output: '["h","a","n","n","a","H"]' },
-    ],
-    constraints: ["1 ≤ s.length ≤ 10⁵"],
-    entry: { js: "reverseString", python: "reverse_string" },
-    starterCode: starters({
-      js: "reverseString",
-      python: "reverse_string",
-      params: [["s", "string[]", "char[]"]],
-      returns: ["void", "void"],
-    }),
-    compare: "firstArg",
-    tests: [
-      { args: [["h", "e", "l", "l", "o"]], expected: ["o", "l", "l", "e", "h"] },
-      { args: [["H", "a", "n", "n", "a", "h"]], expected: ["h", "a", "n", "n", "a", "H"] },
-      { args: [["x"]], expected: ["x"] },
-    ],
-  },
-  {
-    id: "palindrome-number",
-    title: "Palindrome Number",
-    difficulty: "Easy",
-    minutes: 10,
-    description:
-      "Given an integer `x`, return `true` if it reads the same forwards and backwards, and `false` otherwise.\n\nFollow-up: can you do it without converting the number to a string?",
-    examples: [
-      { input: "x = 121", output: "true" },
-      { input: "x = -121", output: "false", explanation: "Read backwards it is 121-, which is not the same." },
-    ],
-    constraints: ["-2³¹ ≤ x ≤ 2³¹ - 1"],
-    entry: { js: "isPalindrome", python: "is_palindrome" },
-    starterCode: starters({
-      js: "isPalindrome",
-      python: "is_palindrome",
-      params: [["x", "number", "int"]],
-      returns: ["boolean", "boolean"],
-    }),
-    tests: [
-      { args: [121], expected: true },
-      { args: [-121], expected: false },
-      { args: [10], expected: false },
-      { args: [0], expected: true },
-      { args: [1221], expected: true },
-    ],
-  },
-  {
-    id: "valid-parentheses",
-    title: "Valid Parentheses",
-    difficulty: "Easy",
-    minutes: 15,
-    description:
-      "Given a string `s` containing only the characters `()[]{}`, decide whether it is valid.\n\nEvery opening bracket must be closed by the same type of bracket, in the correct order.",
-    examples: [
-      { input: 's = "()[]{}"', output: "true" },
-      { input: 's = "(]"', output: "false" },
-    ],
-    constraints: ["1 ≤ s.length ≤ 10⁴"],
-    entry: { js: "isValid", python: "is_valid" },
-    starterCode: starters({
-      js: "isValid",
-      python: "is_valid",
-      params: [["s", "string", "String"]],
-      returns: ["boolean", "boolean"],
-    }),
-    tests: [
-      { args: ["()[]{}"], expected: true },
-      { args: ["(]"], expected: false },
-      { args: ["([{}])"], expected: true },
-      { args: ["([)]"], expected: false },
-      { args: ["("], expected: false },
-    ],
-  },
-  {
-    id: "binary-search",
-    title: "Binary Search",
-    difficulty: "Easy",
-    minutes: 10,
-    description:
-      "Given an array `nums` sorted in ascending order and a `target`, return the index of `target`, or `-1` if it is not there.\n\nYour solution should run in O(log n).",
-    examples: [
-      { input: "nums = [-1,0,3,5,9,12], target = 9", output: "4" },
-      { input: "nums = [-1,0,3,5,9,12], target = 2", output: "-1" },
-    ],
-    constraints: ["1 ≤ nums.length ≤ 10⁴", "All values in nums are unique."],
-    entry: { js: "search", python: "search" },
-    starterCode: starters({
-      js: "search",
-      python: "search",
-      params: [["nums", "number[]", "int[]"], ["target", "number", "int"]],
-      returns: ["number", "int"],
-    }),
-    tests: [
-      { args: [[-1, 0, 3, 5, 9, 12], 9], expected: 4 },
-      { args: [[-1, 0, 3, 5, 9, 12], 2], expected: -1 },
-      { args: [[5], 5], expected: 0 },
-      { args: [[1, 2], 2], expected: 1 },
-    ],
-  },
-  {
-    id: "longest-substring",
-    title: "Longest Substring Without Repeats",
-    difficulty: "Medium",
-    minutes: 20,
-    description:
-      "Given a string `s`, return the length of the longest substring that contains no repeated characters.",
-    examples: [
-      { input: 's = "abcabcbb"', output: "3", explanation: 'The answer is "abc".' },
-      { input: 's = "bbbbb"', output: "1" },
-    ],
-    constraints: ["0 ≤ s.length ≤ 5 × 10⁴"],
-    entry: { js: "lengthOfLongestSubstring", python: "length_of_longest_substring" },
-    starterCode: starters({
-      js: "lengthOfLongestSubstring",
-      python: "length_of_longest_substring",
-      params: [["s", "string", "String"]],
-      returns: ["number", "int"],
-    }),
-    tests: [
-      { args: ["abcabcbb"], expected: 3 },
-      { args: ["bbbbb"], expected: 1 },
-      { args: ["pwwkew"], expected: 3 },
-      { args: [""], expected: 0 },
-      { args: ["abba"], expected: 2 },
-    ],
-  },
-  {
-    id: "merge-intervals",
-    title: "Merge Intervals",
-    difficulty: "Medium",
-    minutes: 25,
-    description:
-      "Given an array of `intervals` where each item is `[start, end]`, merge all overlapping intervals and return the result sorted by start.\n\nIntervals that touch, such as [1,4] and [4,5], count as overlapping.",
-    examples: [
-      { input: "intervals = [[1,3],[2,6],[8,10],[15,18]]", output: "[[1,6],[8,10],[15,18]]" },
-      { input: "intervals = [[1,4],[4,5]]", output: "[[1,5]]" },
-    ],
-    constraints: ["1 ≤ intervals.length ≤ 10⁴"],
-    entry: { js: "merge", python: "merge" },
-    starterCode: starters({
-      js: "merge",
-      python: "merge",
-      params: [["intervals", "number[][]", "int[][]"]],
-      returns: ["number[][]", "int[][]"],
-    }),
-    tests: [
-      { args: [[[1, 3], [2, 6], [8, 10], [15, 18]]], expected: [[1, 6], [8, 10], [15, 18]] },
-      { args: [[[1, 4], [4, 5]]], expected: [[1, 5]] },
-      { args: [[[1, 4], [0, 4]]], expected: [[0, 4]] },
-      { args: [[[1, 10], [2, 3]]], expected: [[1, 10]] },
-    ],
-  },
-  {
-    id: "product-except-self",
-    title: "Product Except Self",
-    difficulty: "Medium",
-    minutes: 20,
-    description:
-      "Given an integer array `nums`, return an array where each item is the product of every other item in `nums`.\n\nSolve it in O(n) without using division.",
-    examples: [
-      { input: "nums = [1,2,3,4]", output: "[24,12,8,6]" },
-      { input: "nums = [-1,1,0,-3,3]", output: "[0,0,9,0,0]" },
-    ],
-    constraints: ["2 ≤ nums.length ≤ 10⁵"],
-    entry: { js: "productExceptSelf", python: "product_except_self" },
-    starterCode: starters({
-      js: "productExceptSelf",
-      python: "product_except_self",
-      params: [["nums", "number[]", "int[]"]],
-      returns: ["number[]", "int[]"],
-    }),
-    tests: [
-      { args: [[1, 2, 3, 4]], expected: [24, 12, 8, 6] },
-      { args: [[-1, 1, 0, -3, 3]], expected: [0, 0, 9, 0, 0] },
-      { args: [[5, 2]], expected: [2, 5] },
-    ],
-  },
-  {
-    id: "number-of-islands",
-    title: "Number of Islands",
-    difficulty: "Medium",
-    minutes: 25,
-    description:
-      'Given a `grid` of "1" (land) and "0" (water), return the number of islands.\n\nLand cells connect horizontally and vertically, not diagonally. Everything outside the grid is water.',
-    examples: [
-      { input: 'grid = [["1","1","0"],["0","1","0"],["0","0","1"]]', output: "2" },
-    ],
-    constraints: ["1 ≤ rows, columns ≤ 300"],
-    entry: { js: "numIslands", python: "num_islands" },
-    starterCode: starters({
-      js: "numIslands",
-      python: "num_islands",
-      params: [["grid", "string[][]", "char[][]"]],
-      returns: ["number", "int"],
-    }),
-    tests: [
-      { args: [[["1", "1", "0"], ["0", "1", "0"], ["0", "0", "1"]]], expected: 2 },
-      { args: [[["0", "0"], ["0", "0"]]], expected: 0 },
-      { args: [[["1", "0", "1"], ["0", "1", "0"], ["1", "0", "1"]]], expected: 5 },
-      { args: [[["1", "1"], ["1", "1"]]], expected: 1 },
-    ],
-  },
-  {
-    id: "trapping-rain-water",
-    title: "Trapping Rain Water",
-    difficulty: "Hard",
-    minutes: 35,
-    description:
-      "Given an array `height` describing an elevation map where each bar is one unit wide, return how much water it can trap after raining.",
-    examples: [
-      { input: "height = [0,1,0,2,1,0,1,3,2,1,2,1]", output: "6" },
-      { input: "height = [4,2,0,3,2,5]", output: "9" },
-    ],
-    constraints: ["1 ≤ height.length ≤ 2 × 10⁴", "0 ≤ height[i] ≤ 10⁵"],
-    entry: { js: "trap", python: "trap" },
-    starterCode: starters({
-      js: "trap",
-      python: "trap",
-      params: [["height", "number[]", "int[]"]],
-      returns: ["number", "int"],
-    }),
-    tests: [
-      { args: [[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]], expected: 6 },
-      { args: [[4, 2, 0, 3, 2, 5]], expected: 9 },
-      { args: [[1, 2, 3]], expected: 0 },
-      { args: [[3, 0, 3]], expected: 3 },
-    ],
-  },
+  ...ARRAYS,
+  ...TWO_POINTERS,
+  ...SLIDING_WINDOW,
+  ...STACKS,
+  ...BINARY_SEARCH,
+  ...LINKED_LISTS,
+  ...TREES,
+  ...HEAPS,
+  ...BACKTRACKING,
+  ...GRAPHS,
+  ...DYNAMIC_PROGRAMMING,
+  ...GREEDY,
 ];
 
 export interface DesignPrompt {
   id: string;
   title: string;
+  topic: string;
   minutes: number;
   brief: string;
   requirements: string[];
@@ -340,6 +53,7 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
   {
     id: "open-board",
     title: "Open board",
+    topic: "Blank",
     minutes: 45,
     brief: "A blank sheet. Use it for a problem of your own, or to explain an idea.",
     requirements: [],
@@ -348,34 +62,270 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
   {
     id: "url-shortener",
     title: "URL shortener",
+    topic: "Warm-up",
     minutes: 35,
     brief: "Design a service that turns long links into short ones and redirects visitors.",
     requirements: ["100 million new links a month", "Reads outnumber writes 100 to 1", "Links never change once created"],
     probes: ["How are short codes generated without collisions?", "What happens when one link goes viral?", "How would you count clicks?"],
   },
   {
+    id: "leaderboard",
+    title: "Game leaderboard",
+    topic: "Warm-up",
+    minutes: 30,
+    brief: "Design a leaderboard for an online game that shows the top players and your own rank.",
+    requirements: [
+      "25 million players, 2 million active at once",
+      "A new score shows up within a second",
+      "Each player sees the top 100 and the 10 players around them",
+    ],
+    probes: [
+      "How do you find one player's rank without sorting everyone?",
+      "How do weekly boards start fresh?",
+      "How do you spot a fake score?",
+    ],
+  },
+  {
+    id: "autocomplete",
+    title: "Search suggestions",
+    topic: "Warm-up",
+    minutes: 35,
+    brief: "Design the suggestions that appear under a search box while someone types.",
+    requirements: [
+      "5 billion searches a day",
+      "Suggestions appear within 100 ms",
+      "New popular searches show up within an hour",
+    ],
+    probes: [
+      "Which data structure finds words by their first letters?",
+      "What can be prepared ahead of time, and what cannot?",
+      "How do you keep harmful suggestions out?",
+    ],
+  },
+  {
     id: "chat",
     title: "Group chat",
+    topic: "Social and messaging",
     minutes: 45,
     brief: "Design a messaging app with one-to-one and group conversations.",
     requirements: ["50 million daily users", "Groups of up to 500 people", "Messages arrive in order and survive a lost connection"],
     probes: ["How does a message reach someone who is offline?", "Where does ordering get decided?", "How do you show who is online?"],
   },
   {
+    id: "news-feed",
+    title: "Social feed",
+    topic: "Social and messaging",
+    minutes: 45,
+    brief: "Design the home feed of a social app: people follow others and see their newest posts first.",
+    requirements: ["200 million daily users", "The feed opens in under 300 ms", "A new post reaches followers within a few seconds"],
+    probes: ["Do you build a feed when someone posts, or when someone reads?", "What changes for an account with 50 million followers?", "How do you load the next page without repeats?"],
+  },
+  {
+    id: "notifications",
+    title: "Notification service",
+    topic: "Social and messaging",
+    minutes: 35,
+    brief: "Design one service that other teams use to send push messages, emails and texts.",
+    requirements: ["10 million messages a day, with sudden peaks", "Login codes arrive within seconds", "Nobody gets the same message twice"],
+    probes: ["What do you do when the email provider is down?", "How do urgent messages get past a large campaign?", "Where do people's preferences and quiet hours fit in?"],
+  },
+  {
+    id: "video-calls",
+    title: "Group video calls",
+    topic: "Social and messaging",
+    minutes: 45,
+    brief: "Design video calls for small teams, with screen sharing and recording.",
+    requirements: [
+      "Up to 50 people in one call",
+      "Voice delay under 200 ms",
+      "A call survives a switch from Wi-Fi to mobile data",
+    ],
+    probes: [
+      "Do people send video to each other, or through a server?",
+      "What do you lower first on a slow connection?",
+      "How is a call recorded without slowing it down?",
+    ],
+  },
+  {
+    id: "ride-matching",
+    title: "Ride matching",
+    topic: "Shopping, travel and money",
+    minutes: 45,
+    brief: "Design the part of a ride app that matches a rider with a nearby driver.",
+    requirements: ["Drivers report location every 4 seconds", "A match within 3 seconds", "A driver is never offered to two riders at once"],
+    probes: ["How do you find nearby drivers quickly?", "How do you stop double booking?", "What breaks first in a busy city?"],
+  },
+  {
+    id: "ticket-booking",
+    title: "Ticket booking",
+    topic: "Shopping, travel and money",
+    minutes: 45,
+    brief: "Design a site that sells numbered seats for concerts and films.",
+    requirements: ["A popular show sells out in minutes", "A seat is held for 10 minutes while someone pays", "The same seat is never sold twice"],
+    probes: ["How is a seat held, and what frees it?", "What if the payment succeeds but your server crashes?", "How do you keep the site fair when a million people arrive at once?"],
+  },
+  {
+    id: "payments",
+    title: "Payment service",
+    topic: "Shopping, travel and money",
+    minutes: 45,
+    brief: "Design the service an online shop uses to charge cards and give refunds.",
+    requirements: [
+      "1,000 payments a second at peak",
+      "A customer is never charged twice",
+      "Every change to money can be traced later",
+    ],
+    probes: [
+      "The bank does not answer. Did the payment go through?",
+      "How do you make a retry safe?",
+      "How do you find a mismatch between your records and the bank's?",
+    ],
+  },
+  {
+    id: "food-delivery",
+    title: "Food delivery",
+    topic: "Shopping, travel and money",
+    minutes: 45,
+    brief: "Design an app where people order from restaurants and follow the courier on a map.",
+    requirements: [
+      "1 million orders a day, most of them at lunch and dinner",
+      "Courier position updates every 5 seconds",
+      "An order is never lost once it is paid for",
+    ],
+    probes: [
+      "Which steps does an order go through, and who may change each one?",
+      "How do you choose a courier?",
+      "How does the customer's map update without wearing out the phone?",
+    ],
+  },
+  {
+    id: "video-streaming",
+    title: "Video streaming",
+    topic: "Media and files",
+    minutes: 45,
+    brief: "Design a service where people upload videos and others watch them on any device.",
+    requirements: ["500 hours of video uploaded every minute", "Playback starts within 2 seconds", "Works on slow mobile networks"],
+    probes: ["What happens between upload and first play?", "How does quality change with the viewer's connection?", "How do you keep storage and delivery costs down?"],
+  },
+  {
+    id: "shared-editor",
+    title: "Shared document editor",
+    topic: "Media and files",
+    minutes: 45,
+    brief: "Design an editor where several people type in the same document at the same time.",
+    requirements: ["Up to 50 people in one document", "Typing appears for others within 200 ms", "Work done offline is not lost"],
+    probes: ["Two people type in the same place at the same moment. What happens?", "What do you store: the text, the edits, or both?", "How do you show cursors without overloading the database?"],
+  },
+  {
+    id: "cloud-drive",
+    title: "Cloud file storage",
+    topic: "Media and files",
+    minutes: 45,
+    brief: "Design a service that keeps a folder in sync across a person's devices and lets them share files.",
+    requirements: [
+      "50 million users with 10 GB each",
+      "Files up to 5 GB, and uploads can continue after a break",
+      "A change reaches the other devices within 10 seconds",
+    ],
+    probes: [
+      "A small part of a big file changes. What do you upload?",
+      "The same file is edited on two offline laptops. What happens?",
+      "How do you avoid storing the same file many times?",
+    ],
+  },
+  {
     id: "rate-limiter",
     title: "Rate limiter",
+    topic: "Infrastructure",
     minutes: 30,
     brief: "Design a limiter that protects a public API running in several regions.",
     requirements: ["Different limits per customer", "Adds under 5 ms to each request", "Keeps working if its store is down"],
     probes: ["Which algorithm, and why?", "How strict must the count be across regions?", "Fail open or fail closed?"],
   },
   {
-    id: "ride-matching",
-    title: "Ride matching",
+    id: "distributed-cache",
+    title: "Distributed cache",
+    topic: "Infrastructure",
+    minutes: 40,
+    brief: "Design an in-memory cache that many services share to take load off their databases.",
+    requirements: [
+      "1 million reads a second",
+      "Answers in under 2 ms",
+      "Losing one machine must not overload the database",
+    ],
+    probes: [
+      "How do you decide which machine holds a key?",
+      "A popular key expires and thousands of requests miss at once. What now?",
+      "How do you stop old data from being served?",
+    ],
+  },
+  {
+    id: "job-scheduler",
+    title: "Job scheduler",
+    topic: "Infrastructure",
+    minutes: 40,
+    brief: "Design a system that runs jobs at a set time, once or again and again.",
+    requirements: [
+      "10 million jobs a day",
+      "A job starts within 5 seconds of its time",
+      "A job still runs if the machine that held it dies",
+    ],
+    probes: [
+      "How do you find the jobs that are due without scanning everything?",
+      "How do you stop two machines from running the same job?",
+      "What happens to a job that always fails?",
+    ],
+  },
+  {
+    id: "metrics",
+    title: "Monitoring and alerts",
+    topic: "Infrastructure",
     minutes: 45,
-    brief: "Design the part of a ride app that matches a rider with a nearby driver.",
-    requirements: ["Drivers report location every 4 seconds", "A match within 3 seconds", "A driver is never offered to two riders at once"],
-    probes: ["How do you find nearby drivers quickly?", "How do you stop double booking?", "What breaks first in a busy city?"],
+    brief: "Design a system that collects numbers from servers, draws graphs and warns people when something is wrong.",
+    requirements: [
+      "100,000 servers, each sending 100 numbers every 10 seconds",
+      "Graphs for the last day open within a second",
+      "An alert is sent within a minute",
+    ],
+    probes: [
+      "Do servers send numbers, or do you go and fetch them?",
+      "How do you keep a year of data without a huge bill?",
+      "How do you avoid sending 500 alerts for one problem?",
+    ],
+  },
+  {
+    id: "web-crawler",
+    title: "Web crawler",
+    topic: "Infrastructure",
+    minutes: 45,
+    brief: "Design a crawler that visits web pages and stores them for a search engine.",
+    requirements: [
+      "1 billion pages a month",
+      "No site gets more than one request a second from you",
+      "Important pages are visited again more often",
+    ],
+    probes: [
+      "How do you know a page was already visited?",
+      "How do you share the work between machines and stay polite to each site?",
+      "How do you escape a site that creates endless links?",
+    ],
+  },
+  {
+    id: "code-judge",
+    title: "Online code judge",
+    topic: "Infrastructure",
+    minutes: 45,
+    brief: "Design a site where people submit code and it is tested automatically in many languages.",
+    requirements: [
+      "100,000 submissions in the first minutes of a contest",
+      "A result within 10 seconds",
+      "Submitted code can never reach other people's data",
+    ],
+    probes: [
+      "How do you run code you do not trust?",
+      "What do you do when a contest starts and the queue explodes?",
+      "How do you make the time limit fair on every machine?",
+    ],
   },
 ];
 

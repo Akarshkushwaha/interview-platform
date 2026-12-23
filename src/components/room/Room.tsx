@@ -20,7 +20,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CODING_QUESTIONS, DESIGN_PROMPTS, type LanguageId } from "@/constants";
 import useIsMobile from "@/hooks/useIsMobile";
 import { colorFor, usePresence } from "@/hooks/usePresence";
@@ -28,6 +27,7 @@ import { cn, errorMessage, type Interview } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import { CodeStage, QuestionBrief } from "./CodeStage";
 import { Board, DesignStage } from "./DesignStage";
+import { Picker } from "./Picker";
 import { HostPanel } from "./HostPanel";
 import { RoomTimer } from "./RoomTimer";
 import { CallAudio, CallButtons, VideoTiles } from "./VideoRail";
@@ -198,18 +198,12 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
                   brief={<QuestionBrief question={question} />}
                   toolbar={
                     host && (
-                      <Select value={question.id} onValueChange={(id) => change({ questionId: id })}>
-                        <SelectTrigger className="h-9 w-64" aria-label="Question">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {CODING_QUESTIONS.map((q) => (
-                            <SelectItem key={q.id} value={q.id}>
-                              {q.title} ({q.difficulty})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Picker
+                        label="Question"
+                        items={CODING_QUESTIONS}
+                        value={question.id}
+                        onPick={(id) => change({ questionId: id })}
+                      />
                     )
                   }
                 />
@@ -223,18 +217,12 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
                   showProbes={host}
                   toolbar={
                     host && (
-                      <Select value={prompt.id} onValueChange={(id) => change({ designPromptId: id })}>
-                        <SelectTrigger className="h-9 w-56" aria-label="Design prompt">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {DESIGN_PROMPTS.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.title}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Picker
+                        label="Design prompt"
+                        items={DESIGN_PROMPTS}
+                        value={prompt.id}
+                        onPick={(id) => change({ designPromptId: id })}
+                      />
                     )
                   }
                 />

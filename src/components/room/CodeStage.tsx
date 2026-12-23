@@ -75,6 +75,8 @@ export function CodeStage(props: Props) {
       code: read.current(),
       entry: question && (language === "python" ? question.entry.python : question.entry.js),
       tests: question?.tests,
+      kinds: question?.kinds,
+      returnKind: question?.returnKind,
       compare: question?.compare,
       unordered: question?.unordered,
     });

@@ -103,8 +103,20 @@ test("every control in the room", async ({ browser }) => {
   for (const page of [host, candidate]) await expect(page.getByTestId("video-tile")).toHaveCount(2, { timeout: 40_000 });
 
   await test.step("question and language", async () => {
-    await pick(host, "Question", /Valid Paren/);
+    await host.getByRole("button", { name: "Question", exact: true }).click();
+    const chooser = host.getByRole("dialog", { name: "Choose a question" });
+    await expect(chooser.getByRole("status")).toHaveText("100 to choose from");
+    await chooser.getByRole("button", { name: "Hard", exact: true }).click();
+    await expect(chooser.getByRole("listitem").filter({ hasText: "Easy" })).toHaveCount(0);
+    await chooser.getByRole("button", { name: "All", exact: true }).click();
+    await chooser.getByRole("searchbox").fill("stacks paren");
+    await chooser.getByRole("button", { name: /Valid Paren/ }).click();
+    await expect(chooser).toHaveCount(0);
     await expect(candidate.getByRole("heading", { name: /Valid Paren/ })).toBeVisible();
+    await host.getByRole("button", { name: "Question", exact: true }).click();
+    await chooser.getByRole("searchbox").fill("mirror");
+    await chooser.getByRole("searchbox").press("Enter");
+    await expect(candidate.getByRole("heading", { name: "Mirror a Tree" })).toBeVisible();
     await pick(host, "Language", "Java");
     await expect(candidate.getByText("Java can be edited here, but not run")).toBeVisible();
     await expect(candidate.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
@@ -169,8 +181,12 @@ test("every control in the room", async ({ browser }) => {
 
   await test.step("design prompt, with follow-ups only for the interviewer", async () => {
     await host.getByRole("tab", { name: "Design" }).click();
-    await host.getByRole("combobox", { name: "Design prompt" }).click();
-    await host.getByRole("option").nth(1).click();
+    await host.getByRole("button", { name: "Design prompt", exact: true }).click();
+    const chooser = host.getByRole("dialog", { name: "Choose a design prompt" });
+    await expect(chooser.getByRole("status")).toHaveText("21 to choose from");
+    await chooser.getByRole("searchbox").fill("payment");
+    await chooser.getByRole("searchbox").press("Enter");
+    await expect(candidate.getByText("A customer is never charged twice")).toBeVisible();
     await expect(host.getByText("Follow-ups, only you see these")).toBeVisible();
     await expect(candidate.getByTestId("board")).toHaveAttribute("data-ready", "true");
     await expect(candidate.getByText("Follow-ups, only you see these")).toHaveCount(0);

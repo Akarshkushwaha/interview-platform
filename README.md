@@ -12,6 +12,7 @@ One room for technical interviews. You and the candidate write code in the same 
 
 - **Shared code editor.** Both people type in one file and see each other's cursor. Work is saved as you type, so a refresh loses nothing. Each question and language keeps its own file.
 - **Run code.** JavaScript, TypeScript and Python run in the browser against test cases, and everyone sees the result. Java can be edited but not run.
+- **100 coding questions, 20 design questions.** Coding questions cover 12 topics from arrays to dynamic programming, including linked lists and trees. Search by name or topic, or filter by difficulty.
 - **System design board.** A shared Excalidraw board with ready-made parts: client, load balancer, service, cache, queue, database and CDN.
 - **Video.** Camera, microphone, screen sharing and recording. The candidate sees a notice while a recording is running.
 - **Interviewer controls.** Choose the question, move everyone between code and design, run a shared timer, and keep private notes.
@@ -25,6 +26,15 @@ One room for technical interviews. You and the candidate write code in the same 
 - **Scheduling.** Book by email, reschedule, cancel, or start a room straight away. The interview appears for the candidate once they sign in with that address, or you can send them a single-use invite link.
 - **Take-home assignments.** Set a task with a deadline. The candidate works in the editor and board or links a repository. After they submit, you score it privately and book an interview that opens with a copy of their work.
 - **Review.** Afterwards, both people can reopen the final code and board. Interviewers can also add feedback and record a decision.
+
+## Architecture
+
+![Hand-drawn picture of the full CodeSync architecture](docs/images/architecture.png)
+
+- **Code and board** go straight from the browser to Convex over a WebSocket. Convex checks who is asking, saves the change and pushes it to everyone else in the room. Yjs merges typing, so two people can edit the same line without losing anything.
+- **Video** goes through Stream. The Next.js server first asks Convex whether you are in the interview, and only then adds you to the call. After that, audio and video travel between your browser and Stream.
+- **Running code** happens in the browser of the person who presses Run, inside a locked frame. It never runs on a server, so treat a passed test as a help for the interviewer and not as proof.
+- **Rules** live in one file, next to the data. Hiding a button is never the only protection.
 
 ## Who can see what
 
@@ -136,7 +146,8 @@ Existing users are asked to choose their role the next time they sign in.
 | `src/components/room/` | The live room: editor, board, runner, video |
 | `src/components/landing/` | Front page and the 3D model |
 | `src/app/(app)/` | Signed-in pages |
-| `src/constants/index.ts` | Coding questions, design prompts and assignment templates |
+| `src/constants/questions/` | Coding questions, one file per topic. Each needs a working answer in `tests/unit/answers/` |
+| `src/constants/index.ts` | Design prompts and assignment templates |
 | `public/sandbox/` | The isolated page that runs candidate code |
 | `tests/` | Access tests and browser tests |
 

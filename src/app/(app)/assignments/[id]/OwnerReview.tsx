@@ -70,7 +70,7 @@ function Waiting({ assignment }: { assignment: Assignment }) {
         <p className="text-muted-foreground">Their work appears here once they submit it.</p>
         {assignment.inviteToken && (
           <>
-            <p className="mt-4">They do not have an account yet. Send them this link to get started.</p>
+            <p className="mt-4">They have not opened this yet. You can also send them this link.</p>
             <Button
               className="mt-3"
               onClick={() => copyText(`${window.location.origin}/invite/${assignment.inviteToken}`, "Invite link copied")}

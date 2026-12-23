@@ -1,0 +1,207 @@
+import { questionsOn } from "../question";
+
+export const DYNAMIC_PROGRAMMING = questionsOn("Dynamic programming", [
+  {
+    id: "climbing-stairs",
+    title: "Ways to Climb",
+    difficulty: "Easy",
+    minutes: 15,
+    description:
+      "A staircase has `n` steps. Each move takes you up one step or two steps.\n\nReturn how many different sequences of moves reach the top.",
+    examples: [
+      { input: "n = 3", output: "3", explanation: "1+1+1, 1+2 and 2+1." },
+      { input: "n = 5", output: "8" },
+    ],
+    constraints: ["1 ≤ n ≤ 45"],
+    name: "waysToClimb",
+    params: [["n", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [1], expected: 1 },
+      { args: [3], expected: 3 },
+      { args: [5], expected: 8 },
+      { args: [45], expected: 1836311903 },
+    ],
+  },
+  {
+    id: "coin-change",
+    title: "Fewest Coins",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "You have an unlimited supply of each coin value in `coins`. Return the smallest number of coins that add up to exactly `amount`, or `-1` if it cannot be done.",
+    examples: [
+      { input: "coins = [1,4,5], amount = 8", output: "2", explanation: "4 + 4. Taking the biggest coin first would need four coins." },
+      { input: "coins = [5], amount = 7", output: "-1" },
+    ],
+    constraints: ["1 ≤ coins.length ≤ 12", "1 ≤ coins[i]", "0 ≤ amount ≤ 10⁴"],
+    name: "fewestCoins",
+    params: [["coins", "number[]", "int[]"], ["amount", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[1, 4, 5], 8], expected: 2 },
+      { args: [[5], 7], expected: -1 },
+      { args: [[2, 3], 0], expected: 0 },
+      { args: [[2, 7, 10], 14], expected: 2 },
+    ],
+  },
+  {
+    id: "word-break",
+    title: "Split Into Words",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "A sentence lost its spaces and became the string `s`. Given a list `words`, return `true` if `s` can be split so that every piece is in the list. A word can be used more than once.",
+    examples: [
+      { input: 's = "redcarred", words = ["red","car"]', output: "true" },
+      { input: 's = "carpets", words = ["car","carp","pet","s"]', output: "true", explanation: 'car + pet + s. Starting with "carp" is a dead end.' },
+    ],
+    constraints: ["1 ≤ s.length ≤ 300", "1 ≤ words.length ≤ 1000"],
+    name: "canSplit",
+    params: [["s", "string", "String"], ["words", "string[]", "String[]"]],
+    returns: ["boolean", "boolean"],
+    tests: [
+      { args: ["redcarred", ["red", "car"]], expected: true },
+      { args: ["carpets", ["car", "carp", "pet", "s"]], expected: true },
+      { args: ["carpool", ["car", "pol"]], expected: false },
+      { args: ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab", ["a", "aa", "aaa", "aaaa"]], expected: false },
+    ],
+  },
+  {
+    id: "edit-distance",
+    title: "Fewest Edits",
+    difficulty: "Hard",
+    minutes: 35,
+    description:
+      "You can change a word by inserting a letter, deleting a letter, or replacing one letter with another. Return the smallest number of changes that turn `a` into `b`.",
+    examples: [
+      { input: 'a = "kitten", b = "sitting"', output: "3" },
+      { input: 'a = "", b = "abc"', output: "3" },
+    ],
+    constraints: ["0 ≤ a.length, b.length ≤ 500"],
+    name: "fewestEdits",
+    params: [["a", "string", "String"], ["b", "string", "String"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: ["kitten", "sitting"], expected: 3 },
+      { args: ["", "abc"], expected: 3 },
+      { args: ["same", "same"], expected: 0 },
+      { args: ["sunday", "saturday"], expected: 3 },
+    ],
+  },
+  {
+    id: "most-fruit",
+    title: "Most Fruit Without Neighbours",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "Fruit trees stand in a straight row, and `fruit[i]` is how many pieces of fruit are on tree `i`. If you pick from a tree, you take all of its fruit, but you may not pick from the trees directly next to it.\n\nReturn the largest number of pieces you can collect.",
+    examples: [
+      { input: "fruit = [4,9,3,1,8]", output: "17", explanation: "Pick the trees with 9 and 8." },
+      { input: "fruit = [6,5,7]", output: "13" },
+    ],
+    constraints: ["1 ≤ fruit.length ≤ 1000", "0 ≤ fruit[i] ≤ 1000"],
+    name: "mostFruit",
+    params: [["fruit", "number[]", "int[]"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[4, 9, 3, 1, 8]], expected: 17 },
+      { args: [[6, 5, 7]], expected: 13 },
+      { args: [[5]], expected: 5 },
+      { args: [[10, 1, 1, 10]], expected: 20 },
+      { args: [[0, 0]], expected: 0 },
+    ],
+  },
+  {
+    id: "longest-rise",
+    title: "Longest Rise With Gaps",
+    difficulty: "Medium",
+    minutes: 30,
+    description:
+      "Given an array `nums`, you may cross out any numbers you like, or none. The numbers that are left stay in their original order, and each one must be larger than the one before it. Equal numbers do not count as larger.\n\nReturn the largest number of items you can keep. If `nums` is empty, return `0`.",
+    examples: [
+      { input: "nums = [5,1,4,2,6,3,8]", output: "4", explanation: "Keep 1, 4, 6 and 8. Other choices also keep 4 numbers." },
+      { input: "nums = [9,7,7,2]", output: "1" },
+    ],
+    constraints: ["0 ≤ nums.length ≤ 2000", "-10⁴ ≤ nums[i] ≤ 10⁴"],
+    name: "longestRise",
+    params: [["nums", "number[]", "int[]"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[5, 1, 4, 2, 6, 3, 8]], expected: 4 },
+      { args: [[9, 7, 7, 2]], expected: 1 },
+      { args: [[]], expected: 0 },
+      { args: [[-2, 0, 5, 11]], expected: 4 },
+      { args: [[10, 20, 1, 2, 3]], expected: 3 },
+    ],
+  },
+  {
+    id: "longest-shared",
+    title: "Longest Shared Letters",
+    difficulty: "Medium",
+    minutes: 30,
+    description:
+      "You are given two strings, `a` and `b`. Delete any letters you like from each one, without changing the order of the letters that stay, until both strings are the same.\n\nReturn the length of the longest string you can end up with. If nothing can match, return `0`.",
+    examples: [
+      { input: 'a = "planet", b = "palette"', output: "4", explanation: 'Both can become "plet".' },
+      { input: 'a = "fog", b = "rain"', output: "0" },
+    ],
+    constraints: ["0 ≤ a.length, b.length ≤ 500", "Lowercase English letters only"],
+    name: "longestShared",
+    params: [["a", "string", "String"], ["b", "string", "String"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: ["planet", "palette"], expected: 4 },
+      { args: ["fog", "rain"], expected: 0 },
+      { args: ["", "tree"], expected: 0 },
+      { args: ["stone", "stone"], expected: 5 },
+      { args: ["abcabc", "cba"], expected: 2 },
+    ],
+  },
+  {
+    id: "delivery-routes",
+    title: "Delivery Routes Around Roadworks",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "A city map is a `grid` where `0` is an open block and `1` is a block closed for roadworks. A driver starts at the top left block and must get to the bottom right block. Each move goes one block right or one block down, and closed blocks cannot be entered.\n\nReturn how many different routes there are. If the start or the finish is closed, the answer is `0`. If the map is a single open block, the answer is `1`.",
+    examples: [
+      { input: "grid = [[0,0,0],[0,0,1],[0,0,0]]", output: "3" },
+      { input: "grid = [[0,1,0],[1,0,0]]", output: "0", explanation: "Both ways out of the first block are closed." },
+    ],
+    constraints: ["1 ≤ rows, columns ≤ 50", "The answer fits in a 32-bit integer."],
+    name: "deliveryRoutes",
+    params: [["grid", "number[][]", "int[][]"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[[0, 0, 0], [0, 0, 1], [0, 0, 0]]], expected: 3 },
+      { args: [[[0, 1, 0], [1, 0, 0]]], expected: 0 },
+      { args: [[[0]]], expected: 1 },
+      { args: [[[0, 0], [0, 1]]], expected: 0 },
+      { args: [[[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, 0, 1], [0, 0, 0, 0]]], expected: 4 },
+    ],
+  },
+  {
+    id: "balance-bags",
+    title: "Balance Two Bags",
+    difficulty: "Medium",
+    minutes: 30,
+    description:
+      "You have items with the given `weights` and two bags. Every item must go into one of the bags, and items cannot be cut.\n\nReturn `true` if you can pack them so that both bags have the same total weight, and `false` if not. The bags do not need to hold the same number of items.",
+    examples: [
+      { input: "weights = [7,3,2,5,3]", output: "true", explanation: "7 + 3 in one bag and 2 + 5 + 3 in the other. Both weigh 10." },
+      { input: "weights = [4,4,6]", output: "false" },
+    ],
+    constraints: ["1 ≤ weights.length ≤ 200", "1 ≤ weights[i] ≤ 100"],
+    name: "balanceBags",
+    params: [["weights", "number[]", "int[]"]],
+    returns: ["boolean", "boolean"],
+    tests: [
+      { args: [[7, 3, 2, 5, 3]], expected: true },
+      { args: [[4, 4, 6]], expected: false },
+      { args: [[9]], expected: false },
+      { args: [[6, 6]], expected: true },
+      { args: [[3, 3, 3, 4, 5]], expected: true },
+    ],
+  },
+]);

@@ -31,9 +31,47 @@
         return String(value);
       }
     };
+    // Test data is plain JSON. These turn it into nodes before the call, and back into JSON after it.
+    const MAX_NODES = 10000;
+    self.build = (value, kind) => {
+      if (kind === "lists") return value.map((v) => self.build(v, "list"));
+      if (kind === "list") return value.reduceRight((next, val) => ({ val, next }), null);
+      if (kind !== "tree" || value.length === 0) return kind === "tree" ? null : value;
+      const root = { val: value[0], left: null, right: null };
+      const queue = [root];
+      for (let i = 1; i < value.length; ) {
+        const node = queue.shift();
+        for (const side of ["left", "right"]) {
+          const val = value[i++];
+          if (val !== null && val !== undefined) queue.push((node[side] = { val, left: null, right: null }));
+        }
+      }
+      return root;
+    };
+    self.flat = (value, kind) => {
+      if (kind === "lists") return Array.isArray(value) ? value.map((v) => self.flat(v, "list")) : value;
+      if (kind === "list") {
+        const out = [];
+        for (let node = value; node; node = node.next) {
+          if (out.push(node.val) > MAX_NODES) throw new Error("The list loops back on itself.");
+        }
+        return out;
+      }
+      if (kind !== "tree") return value;
+      const out = [];
+      const queue = [value];
+      while (queue.length) {
+        const node = queue.shift();
+        if (out.push(node ? node.val : null) > MAX_NODES) throw new Error("The tree loops back on itself.");
+        if (node) queue.push(node.left, node.right);
+      }
+      while (out.length && out[out.length - 1] === null) out.pop();
+      return out;
+    };
     self.same = (a, b, unordered) => {
       if (unordered && Array.isArray(a) && Array.isArray(b)) {
-        const key = (list) => list.map((x) => JSON.stringify(x)).sort();
+        const sorted = (list) => list.map((x) => JSON.stringify(x)).sort();
+        const key = (list) => sorted(unordered === "deep" ? list.map((x) => (Array.isArray(x) ? sorted(x) : x)) : list);
         return self.same(key(a), key(b), false);
       }
       if (Object.is(a, b) || (a === 0 && b === 0)) return true;
@@ -62,9 +100,10 @@
           for (const { args, expected } of job.tests) {
             const input = args.map(self.show).join(", ");
             try {
-              const copy = structuredClone(args);
+              const copy = structuredClone(args).map((arg, i) => self.build(arg, job.kinds[i]));
               const returned = await fn(...copy);
-              const actual = job.compare === "firstArg" ? copy[0] : returned;
+              const actual =
+                job.compare === "firstArg" ? self.flat(copy[0], job.kinds[0]) : self.flat(returned, job.returnKind);
               tests.push({
                 pass: self.same(actual, expected, job.unordered),
                 input,
@@ -119,16 +158,69 @@
           else {
             // Compare as JSON inside Python so tuples, lists and True/true line up.
             const call = python.runPython(`
-def __call(fn, args_json, first_arg):
+class __Node:
+    def __init__(self, val):
+        self.val = val
+        self.next = self.left = self.right = None
+
+def __build(value, kind):
+    if kind == "lists":
+        return [__build(v, "list") for v in value]
+    if kind == "list":
+        head = None
+        for val in reversed(value):
+            node = __Node(val)
+            node.next = head
+            head = node
+        return head
+    if kind != "tree" or not value:
+        return None if kind == "tree" else value
+    root = __Node(value[0])
+    queue, at, i = [root], 0, 1
+    while i < len(value):
+        for side in ("left", "right"):
+            if i < len(value) and value[i] is not None:
+                child = __Node(value[i])
+                setattr(queue[at], side, child)
+                queue.append(child)
+            i += 1
+        at += 1
+    return root
+
+def __flat(value, kind):
+    if kind == "lists":
+        return [__flat(v, "list") for v in value] if isinstance(value, list) else value
+    if kind not in ("list", "tree"):
+        return value
+    out, queue, at = [], [value], 0
+    while at < len(queue):
+        node = queue[at]
+        at += 1
+        if kind == "tree":
+            out.append(node.val if node else None)
+            if node:
+                queue += [node.left, node.right]
+        elif node:
+            out.append(node.val)
+            queue.append(node.next)
+        if len(out) > 10000:
+            raise ValueError("The %s loops back on itself." % kind)
+    while kind == "tree" and out and out[-1] is None:
+        out.pop()
+    return out
+
+def __call(fn, args_json, kinds_json, return_kind, first_arg):
     import json
-    args = json.loads(args_json)
+    kinds = json.loads(kinds_json)
+    args = [__build(a, k) for a, k in zip(json.loads(args_json), kinds)]
     value = fn(*args)
-    return json.dumps(args[0] if first_arg else value, default=lambda v: sorted(v) if isinstance(v, (set, frozenset)) else str(v))
+    value = __flat(args[0], kinds[0]) if first_arg else __flat(value, return_kind)
+    return json.dumps(value, default=lambda v: sorted(v) if isinstance(v, (set, frozenset)) else str(v))
 __call`);
             for (const { args, expected } of job.tests) {
               const input = args.map(self.show).join(", ");
               try {
-                const actual = JSON.parse(call(fn, JSON.stringify(args), job.compare === "firstArg"));
+                const actual = JSON.parse(call(fn, JSON.stringify(args), JSON.stringify(job.kinds), job.returnKind, job.compare === "firstArg"));
                 tests.push({
                   pass: self.same(actual, expected, job.unordered),
                   input,

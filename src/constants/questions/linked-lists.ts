@@ -1,0 +1,215 @@
+import { questionsOn } from "../question";
+
+export const LINKED_LISTS = questionsOn("Linked lists", [
+  {
+    id: "lru-cache",
+    title: "Small Cache",
+    difficulty: "Medium",
+    minutes: 35,
+    description:
+      'Build a cache that holds at most `capacity` items. When it is full and a new key arrives, it drops the item that was used longest ago. Reading or writing a key counts as using it.\n\nYou get a list of `steps`: `["put", key, value]` or `["get", key]`. Run them in order and return the result of every `get`, using `-1` for a key that is not there.\n\nEach step should take O(1) time.',
+    examples: [
+      {
+        input: 'capacity = 2, steps = [["put",1,10],["put",2,20],["get",1],["put",3,30],["get",2]]',
+        output: "[10,-1]",
+        explanation: "Reading key 1 keeps it, so key 2 is the one dropped.",
+      },
+    ],
+    constraints: ["1 ≤ capacity ≤ 3000", "1 ≤ steps.length ≤ 10⁵"],
+    name: "runCache",
+    params: [["capacity", "number", "int"], ["steps", "(string | number)[][]", "Object[][]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [2, [["put", 1, 10], ["put", 2, 20], ["get", 1], ["put", 3, 30], ["get", 2]]], expected: [10, -1] },
+      { args: [1, [["get", 5], ["put", 5, 1], ["get", 5], ["put", 6, 2], ["get", 5], ["get", 6]]], expected: [-1, 1, -1, 2] },
+      { args: [2, [["put", 1, 1], ["put", 2, 2], ["put", 1, 9], ["put", 3, 3], ["get", 1], ["get", 2]]], expected: [9, -1] },
+    ],
+  },
+  {
+    id: "flip-linked-list",
+    title: "Flip a Linked List",
+    difficulty: "Easy",
+    minutes: 15,
+    description:
+      "`head` is the first node of a linked list. Turn the list around so that every link points the other way.\n\nReturn the first node of the flipped list. If the list is empty, return an empty list (`null`).",
+    examples: [
+      { input: "head = [4,9,2,7]", output: "[7,2,9,4]" },
+      { input: "head = [6,1]", output: "[1,6]" },
+    ],
+    constraints: ["0 ≤ number of nodes ≤ 5000", "-1000 ≤ node value ≤ 1000"],
+    name: "flipList",
+    params: [["head", "ListNode | null", "ListNode"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[4, 9, 2, 7]], expected: [7, 2, 9, 4] },
+      { args: [[6, 1]], expected: [1, 6] },
+      { args: [[]], expected: [] },
+      { args: [[5]], expected: [5] },
+      { args: [[3, 3, 8]], expected: [8, 3, 3] },
+    ],
+  },
+  {
+    id: "middle-node",
+    title: "Find the Middle Node",
+    difficulty: "Easy",
+    minutes: 10,
+    description:
+      "`head` is the first node of a linked list. Return the node in the middle of the list. If the number of nodes is even, there are two middle nodes, so return the second one.\n\nYou return the node itself, so the result is shown as that node and everything after it.",
+    examples: [
+      { input: "head = [5,8,1,9,4]", output: "[1,9,4]", explanation: "The middle node holds 1, and 9 and 4 come after it." },
+      { input: "head = [7,2,6,3]", output: "[6,3]", explanation: "The two middle nodes hold 2 and 6. Return the second one." },
+    ],
+    constraints: ["1 ≤ number of nodes ≤ 5000", "-1000 ≤ node value ≤ 1000"],
+    name: "findMiddle",
+    params: [["head", "ListNode | null", "ListNode"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[5, 8, 1, 9, 4]], expected: [1, 9, 4] },
+      { args: [[7, 2, 6, 3]], expected: [6, 3] },
+      { args: [[9]], expected: [9] },
+      { args: [[1, 2]], expected: [2] },
+      { args: [[10, 20, 30, 40, 50, 60]], expected: [40, 50, 60] },
+    ],
+  },
+  {
+    id: "join-sorted-chains",
+    title: "Join Two Sorted Chains",
+    difficulty: "Easy",
+    minutes: 15,
+    description:
+      "`a` and `b` are the first nodes of two linked lists. Each list is sorted from smallest to largest.\n\nJoin them into one sorted linked list that has every node from both, and return its first node. Keep repeated values. If one list is empty, the answer is the other list. If both are empty, return an empty list (`null`).",
+    examples: [
+      { input: "a = [2,5,11], b = [3,5,8,20]", output: "[2,3,5,5,8,11,20]" },
+      { input: "a = [], b = [4,6]", output: "[4,6]" },
+    ],
+    constraints: ["0 ≤ number of nodes in each list ≤ 1000", "-1000 ≤ node value ≤ 1000"],
+    name: "joinChains",
+    params: [["a", "ListNode | null", "ListNode"], ["b", "ListNode | null", "ListNode"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[2, 5, 11], [3, 5, 8, 20]], expected: [2, 3, 5, 5, 8, 11, 20] },
+      { args: [[], [4, 6]], expected: [4, 6] },
+      { args: [[], []], expected: [] },
+      { args: [[9], [1, 2, 3]], expected: [1, 2, 3, 9] },
+      { args: [[-7, -1], [-3, 0]], expected: [-7, -3, -1, 0] },
+    ],
+  },
+  {
+    id: "remove-from-end",
+    title: "Remove a Node From the End",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "`head` is the first node of a linked list. Count nodes from the end, so `n = 1` means the last node and `n = 2` means the one before it.\n\nRemove the node at position `n` from the end and return the first node of the list that is left. If no nodes are left, return an empty list (`null`).\n\nTry to do it in one pass over the list.",
+    examples: [
+      { input: "head = [12,5,8,3,9], n = 2", output: "[12,5,8,9]", explanation: "The second node from the end holds 3." },
+      { input: "head = [7,4,6], n = 3", output: "[4,6]", explanation: "The third node from the end is the first node." },
+    ],
+    constraints: ["1 ≤ number of nodes ≤ 1000", "1 ≤ n ≤ number of nodes", "-1000 ≤ node value ≤ 1000"],
+    name: "removeFromEnd",
+    params: [["head", "ListNode | null", "ListNode"], ["n", "number", "int"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[12, 5, 8, 3, 9], 2], expected: [12, 5, 8, 9] },
+      { args: [[7, 4, 6], 3], expected: [4, 6] },
+      { args: [[1], 1], expected: [] },
+      { args: [[1, 2], 1], expected: [1] },
+      { args: [[2, 2, 3, 2], 2], expected: [2, 2, 2] },
+    ],
+  },
+  {
+    id: "palindrome-list",
+    title: "Same List Both Ways",
+    difficulty: "Easy",
+    minutes: 15,
+    description:
+      "`head` is the first node of a linked list. Return `true` if the node values are the same when read from first to last and from last to first. Otherwise return `false`.\n\nCompare whole values, not single digits. A list with one node reads the same both ways.\n\nCan you do it without copying the values into an array?",
+    examples: [
+      { input: "head = [3,8,5,8,3]", output: "true" },
+      { input: "head = [12,21]", output: "false", explanation: "Read backwards, the values are 21 and then 12." },
+    ],
+    constraints: ["1 ≤ number of nodes ≤ 5000", "0 ≤ node value ≤ 1000"],
+    name: "sameBothWays",
+    params: [["head", "ListNode | null", "ListNode"]],
+    returns: ["boolean", "boolean"],
+    tests: [
+      { args: [[3, 8, 5, 8, 3]], expected: true },
+      { args: [[12, 21]], expected: false },
+      { args: [[6]], expected: true },
+      { args: [[2, 9, 9, 2]], expected: true },
+      { args: [[1, 2, 3, 1]], expected: false },
+    ],
+  },
+  {
+    id: "add-backward-numbers",
+    title: "Add Numbers Stored Backwards",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "Two whole numbers are stored as linked lists, one digit in each node. The digits are in reverse order, so the first node holds the ones digit. For example, 157 is stored as `[7,5,1]`.\n\n`a` and `b` are the first nodes of the two lists. Add the two numbers and return the total as a linked list stored in the same way. The total must not have extra zeros at the end of the list. The number 0 is stored as `[0]`.\n\nThe numbers can be too long for a normal number type, so add them digit by digit.",
+    examples: [
+      { input: "a = [7,5,1], b = [6,8]", output: "[3,4,2]", explanation: "157 + 86 = 243." },
+      { input: "a = [9,9,9], b = [1]", output: "[0,0,0,1]", explanation: "999 + 1 = 1000." },
+    ],
+    constraints: ["1 ≤ number of nodes in each list ≤ 100", "0 ≤ node value ≤ 9", "Only the number 0 has a 0 in its last node."],
+    name: "addBackwards",
+    params: [["a", "ListNode | null", "ListNode"], ["b", "ListNode | null", "ListNode"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[7, 5, 1], [6, 8]], expected: [3, 4, 2] },
+      { args: [[9, 9, 9], [1]], expected: [0, 0, 0, 1] },
+      { args: [[0], [0]], expected: [0] },
+      { args: [[5], [5]], expected: [0, 1] },
+      {
+        args: [[2], [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]],
+        expected: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      },
+    ],
+  },
+  {
+    id: "weave-list-ends",
+    title: "Weave the Two Ends",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "`head` is the first node of a linked list. Change the order of the nodes so that they come from the two ends in turn: first, last, second, second-last, third, and so on. Use every node exactly once.\n\nReturn the first node of the new list. A list with one or two nodes stays the same.\n\nTry to do it by changing links, without copying the values into an array.",
+    examples: [
+      { input: "head = [10,20,30,40,50]", output: "[10,50,20,40,30]" },
+      { input: "head = [8,3,6,1]", output: "[8,1,3,6]" },
+    ],
+    constraints: ["1 ≤ number of nodes ≤ 5000", "-1000 ≤ node value ≤ 1000"],
+    name: "weaveEnds",
+    params: [["head", "ListNode | null", "ListNode"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[10, 20, 30, 40, 50]], expected: [10, 50, 20, 40, 30] },
+      { args: [[8, 3, 6, 1]], expected: [8, 1, 3, 6] },
+      { args: [[7]], expected: [7] },
+      { args: [[4, 9]], expected: [4, 9] },
+      { args: [[1, 2, 3, 4, 5, 6]], expected: [1, 6, 2, 5, 3, 4] },
+    ],
+  },
+  {
+    id: "merge-many-chains",
+    title: "Merge Many Sorted Chains",
+    difficulty: "Hard",
+    minutes: 30,
+    description:
+      "`lists` is an array of linked lists. Each item is the first node of a list that is sorted from smallest to largest. Some of the lists can be empty.\n\nMerge them all into one sorted linked list and return its first node. Keep repeated values. If there are no nodes at all, return an empty list (`null`).\n\nThere can be many lists, so try not to look at the front of every list each time you pick a node.",
+    examples: [
+      { input: "lists = [[2,9],[1,4,12],[3]]", output: "[1,2,3,4,9,12]" },
+      { input: "lists = [[],[5,6],[]]", output: "[5,6]" },
+    ],
+    constraints: ["0 ≤ lists.length ≤ 1000", "0 ≤ total number of nodes ≤ 5000", "-10⁴ ≤ node value ≤ 10⁴"],
+    name: "mergeMany",
+    params: [["lists", "(ListNode | null)[]", "ListNode[]"]],
+    returns: ["ListNode | null", "ListNode"],
+    tests: [
+      { args: [[[2, 9], [1, 4, 12], [3]]], expected: [1, 2, 3, 4, 9, 12] },
+      { args: [[[], [5, 6], []]], expected: [5, 6] },
+      { args: [[]], expected: [] },
+      { args: [[[]]], expected: [] },
+      { args: [[[-2, 0, 7], [-2, 3], [-5, 8], [1]]], expected: [-5, -2, -2, 0, 1, 3, 7, 8] },
+    ],
+  },
+]);

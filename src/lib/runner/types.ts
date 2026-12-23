@@ -1,12 +1,14 @@
-import type { Json, LanguageId, TestCase } from "../../constants";
+import type { Json, Kind, LanguageId, TestCase } from "../../constants";
 
 export interface RunRequest {
   language: LanguageId;
   code: string;
   entry?: string;
   tests?: TestCase[];
+  kinds?: Kind[];
+  returnKind?: Kind;
   compare?: "return" | "firstArg";
-  unordered?: boolean;
+  unordered?: boolean | "deep";
 }
 
 export interface TestResult {
@@ -33,7 +35,9 @@ export interface SandboxJob {
   code: string;
   entry?: string;
   tests: { args: Json[]; expected: Json }[];
+  kinds: Kind[];
+  returnKind: Kind;
   compare: "return" | "firstArg";
-  unordered: boolean;
+  unordered: boolean | "deep";
   timeoutMs: number;
 }
