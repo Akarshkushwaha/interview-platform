@@ -90,3 +90,22 @@ test("sign-in page and a candidate on an interviewer page", async ({ page, brows
   await candidate.page.goto("/schedule");
   await expect(candidate.page.getByText("This page is for interviewers")).toBeVisible();
 });
+
+test("a failed login request is tried again without a reload", async ({ browser }) => {
+  const { page } = await openAs(browser, "host");
+  let refused = 0;
+  let loads = 0;
+  page.on("domcontentloaded", () => loads++);
+  const tokens = /\/tokens\/convex/;
+  await page.route(tokens, (route) => {
+    refused++;
+    return route.fulfill({ status: 429, json: { errors: [{ code: "too_many_requests", message: "Too many requests" }] } });
+  });
+  await page.goto("/home");
+  // More than one full round of asking has to fail, or this would pass without the retry.
+  await expect.poll(() => refused, { timeout: 30_000 }).toBeGreaterThan(8);
+  await expect(page.getByText("We are still trying.")).toBeVisible({ timeout: 30_000 });
+  await page.unroute(tokens);
+  await expect(page.getByRole("heading", { name: "Coming up" })).toBeVisible({ timeout: 40_000 });
+  expect(loads).toBe(1);
+});

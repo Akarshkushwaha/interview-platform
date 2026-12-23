@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { Loading } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
+import { retryDelay } from "@/lib/retry";
 import { api } from "../../../convex/_generated/api";
 
 export type Account = NonNullable<FunctionReturnType<typeof api.users.me>>;
@@ -23,7 +24,7 @@ export function useAccount() {
  * below ever queries on behalf of a half-created account.
  */
 export function AccountProvider({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { isAuthenticated } = useConvexAuth();
   const account = useQuery(api.users.me, isAuthenticated ? {} : "skip");
   const syncMe = useMutation(api.users.syncMe);
   const [failed, setFailed] = useState(false);
@@ -33,8 +34,20 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    setFailed(false);
-    syncMe({}).catch(() => setFailed(true));
+    let stale = false;
+    let id: ReturnType<typeof setTimeout>;
+    syncMe({}).then(
+      () => !stale && setFailed(false),
+      () => {
+        if (stale) return;
+        setFailed(true);
+        id = setTimeout(() => setAttempt((n) => n + 1), retryDelay(attempt));
+      }
+    );
+    return () => {
+      stale = true;
+      clearTimeout(id);
+    };
   }, [isAuthenticated, syncMe, attempt]);
 
   // New invitations are attached by syncMe, so an open page asks again now and then.
@@ -51,13 +64,14 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     };
   }, [isAuthenticated, syncMe]);
 
-  // Clerk says signed in (the route is protected) but Convex would not accept the token.
+  // Clerk says signed in (the route is protected) but Convex has not let us in. ConvexClientProvider
+  // keeps trying, and this page opens by itself when it works. Say so if it is taking long.
   const [rejected, setRejected] = useState(false);
   useEffect(() => {
-    if (isLoading || isAuthenticated) return setRejected(false);
-    const id = setTimeout(() => setRejected(true), 6000);
+    if (isAuthenticated) return setRejected(false);
+    const id = setTimeout(() => setRejected(true), 15_000);
     return () => clearTimeout(id);
-  }, [isLoading, isAuthenticated]);
+  }, [isAuthenticated]);
 
   const needsRole = !!account && !account.role && pathname !== "/welcome";
   useEffect(() => {
@@ -69,7 +83,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       <div className="grid min-h-dvh place-items-center p-6">
         <div className="max-w-sm space-y-4">
           <h1 className="display text-2xl">We could not load your account</h1>
-          <p className="text-muted-foreground">Check your connection, then try again.</p>
+          <p className="text-muted-foreground">We are still trying. Check your connection, or try again now.</p>
           <Button onClick={() => (rejected ? window.location.reload() : setAttempt((n) => n + 1))}>
             Try again
           </Button>
