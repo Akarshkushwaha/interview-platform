@@ -283,6 +283,7 @@
   padding: 0.1rem 0.45rem;
   border: 1px solid rgb(var(--line));
   background: rgb(var(--sheet));
+  color: rgb(var(--ink));
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
@@ -379,25 +380,15 @@
   .flow {
     animation: flow 2.8s linear infinite;
   }
-  .week:not([data-play]) .week-run {
-    transform: scaleX(0);
-  }
-  .week[data-play] .week-run {
-    transform-origin: left;
-    animation: draw-in 2.8s linear 200ms backwards;
-  }
   .week:not([data-play]) .week-step {
-    opacity: 0.35;
+    transform: scaleY(0);
+  }
+  .week-step {
+    transform-origin: bottom;
   }
   .week[data-play] .week-step {
-    animation: week-step 300ms var(--from) backwards;
+    animation: step-up 420ms cubic-bezier(0.2, 0.7, 0.1, 1) var(--from) backwards;
   }
-}
-.week-step {
-  border-color: rgb(var(--ink));
-}
-.week-step:last-child {
-  border-color: rgb(var(--primary));
 }
 @keyframes type-text {
   from {
@@ -436,9 +427,76 @@
     offset-distance: 100%;
   }
 }
-@keyframes week-step {
+@keyframes step-up {
   from {
-    opacity: 0.35;
-    transform: translateY(8px);
+    transform: scaleY(0);
+  }
+}
+
+/* Colour grades. The page floods from one to the next as the camera moves through the system. */
+.dark [data-grade="theme"] {
+  --sheet: 7 24 28;
+  --card: 12 36 41;
+  --raise: 20 56 62;
+  --line: 84 132 132;
+}
+[data-grade="red"] {
+  --sheet: 240 73 46;
+  --raise: 226 60 34;
+  --ink: 8 25 28;
+  --ink-soft: 8 25 28;
+  --line: 8 25 28;
+  --primary: 8 25 28;
+  --on-primary: 241 244 234;
+  --marigold: 8 25 28;
+  --vermilion: 8 25 28;
+}
+[data-grade="amber"] {
+  --sheet: 242 177 52;
+  --raise: 230 162 32;
+  --ink: 10 34 39;
+  --ink-soft: 10 34 39;
+  --line: 10 34 39;
+  --marigold: 10 34 39;
+  --vermilion: 10 34 39;
+}
+[data-grade="teal"] {
+  --sheet: 8 92 98;
+  --raise: 11 108 114;
+  --ink: 241 244 234;
+  --ink-soft: 241 244 234;
+  --line: 150 200 194;
+  --primary: 242 177 52;
+  --on-primary: 10 34 39;
+  --marigold: 242 177 52;
+  --vermilion: 242 177 52;
+}
+[data-grade="night"] {
+  --sheet: 7 24 28;
+  --ink: 241 244 234;
+  --ink-soft: 157 181 177;
+  --line: 52 88 92;
+  --primary: 240 73 46;
+  --on-primary: 8 25 28;
+  --marigold: 242 177 52;
+  --moss: 127 200 160;
+}
+.stage-bar {
+  transition: background-color 200ms, color 200ms, border-color 200ms;
+}
+.chapter-title {
+  font-stretch: 125%;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+  font-size: clamp(2.1rem, min(4.5vw, 9.5svh), 6rem);
+}
+/* A sheet lying on the scene, with a hard edge instead of a soft shadow. */
+.slab {
+  box-shadow: 10px 10px 0 rgb(8 25 28 / 0.9);
+}
+@media (max-width: 639px) {
+  .slab {
+    box-shadow: 5px 5px 0 rgb(8 25 28 / 0.9);
   }
 }

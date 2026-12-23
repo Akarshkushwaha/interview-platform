@@ -5,16 +5,16 @@ import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { BALANCER_AT, CLIENT_AT, DATA_AT, QUEUE_Z, SERVICE_AT, type Sim } from "./sim";
-import { createWorld, DARK, LIGHT, SERVER_TOP, smooth } from "./world";
+import { AMBER, createWorld, DAY, NIGHT, RED, SERVER_TOP, smooth, TEAL } from "./world";
 
 /** A camera stop. Angles in degrees; `span` is how many units fit across; `right` and `down` slide the picture on the page. */
 type Stop = [x: number, y: number, z: number, turn: number, tilt: number, span: number, fov: number, right: number, down: number];
 
 const WIDE: Stop[] = [
   [0.1, 0.8, 0.9, -20, 25, 17.8, 30, 0.01, 0.185],
-  [-6.4, 1.3, 0.2, 14, 13, 9.5, 30, -0.25, 0.04],
+  [-6.5, 1.35, 0.2, 10, 11, 8.2, 30, -0.25, 0.09],
   [0.9, 0.9, 0.4, -34, 33, 20.5, 30, 0.255, 0.03],
-  [3.5, 0.6, 3, 9, 29, 17, 30, -0.25, 0.02],
+  [3.6, 0.6, 3, 9, 29, 18, 30, -0.27, 0.03],
   [0, 0, 0.3, 0, 62, 34, 9, 0, -0.17],
 ];
 const TALL: Stop[] = [
@@ -25,6 +25,9 @@ const TALL: Stop[] = [
   [0, 0, 1.2, 0, 62, 20.5, 9, 0, -0.24],
 ];
 const RAD = Math.PI / 180;
+
+export const GRADES = ["theme", "red", "amber", "teal", "theme"] as const;
+export type Grade = (typeof GRADES)[number];
 
 export const LABEL_AT = [
   [CLIENT_AT[0], 2.75, 0],
@@ -40,15 +43,22 @@ interface Props {
   /** Where the page is, as a fraction of stops: 0 at the top, 4 at the end. */
   place: React.RefObject<number>;
   labels: React.RefObject<(HTMLElement | null)[]>;
+  /** The element behind the canvas, painted to match the scene. */
+  ground: React.RefObject<HTMLElement | null>;
+  onGrade: (grade: Grade) => void;
   onKnock: (service: number) => void;
   onBurst: () => void;
 }
 
-function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
+function World({ sim, still, place, labels, ground, onGrade, onKnock, onBurst }: Props) {
   const { camera: anyCamera, size, gl, scene, invalidate } = useThree();
   const camera = anyCamera as THREE.PerspectiveCamera;
   const { resolvedTheme } = useTheme();
-  const palette = resolvedTheme === "light" ? LIGHT : DARK;
+  const looks = useMemo(() => {
+    const own = resolvedTheme === "light" ? DAY : NIGHT;
+    return [own, RED, AMBER, TEAL, own];
+  }, [resolvedTheme]);
+  const tint = useRef({ at: 0, from: -1, k: -1, name: "" });
   const world = useMemo(() => createWorld(sim), [sim]);
   const clock = useRef(still ? 10 : 0);
   const at = useRef(0);
@@ -57,6 +67,8 @@ function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
   const slow = useRef({ time: 0, frames: 0, ratio: 0 });
   const point = useMemo(() => new THREE.Vector3(), []);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
+  const lamp = useRef<THREE.DirectionalLight>(null);
+  const spare = useMemo(() => new THREE.Color(), []);
 
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;
@@ -66,12 +78,11 @@ function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
   }, [gl, world, sim, still]);
 
   useEffect(() => {
-    world.setPalette(palette);
-    scene.fog = new THREE.Fog(palette.sheet, 10, 60);
-    hemisphere.current?.groundColor.set(palette.bounce);
+    scene.fog = new THREE.Fog("#000000", 10, 60);
+    tint.current.k = -1;
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [world, palette, scene, gl, invalidate]);
+  }, [world, looks, scene, gl, invalidate]);
 
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
@@ -95,6 +106,26 @@ function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
     const a = stops[from];
     const b = stops[from + 1];
     const mix = (n: number) => a[n] + (b[n] - a[n]) * k;
+
+    // The colour floods in between two chapters, while neither one's words are on screen.
+    const c = tint.current;
+    c.at += ((still ? 0 : place.current) - c.at) * (1 - Math.exp(-dt * 16));
+    const chapter = Math.min(stops.length - 2, Math.floor(c.at));
+    const opens = stops === TALL ? 0.8 : 0.56;
+    const flood = smooth(Math.min(1, Math.max(0, (c.at - chapter - opens) / 0.2)));
+    if (chapter !== c.from || flood !== c.k) {
+      c.from = chapter;
+      c.k = flood;
+      const [x, y] = [looks[chapter], looks[chapter + 1]];
+      world.grade(x, y, flood);
+      lamp.current?.color.set(x.key).lerp(spare.set(y.key), flood);
+      hemisphere.current?.color.set(x.sky).lerp(spare.set(y.sky), flood);
+      hemisphere.current?.groundColor.set(x.bounce).lerp(spare.set(y.bounce), flood);
+      scene.fog?.color.copy(world.sheet);
+      if (ground.current) ground.current.style.backgroundColor = `#${world.sheet.getHexString()}`;
+      const name = GRADES[flood < 0.5 ? chapter : chapter + 1];
+      if (name !== c.name) onGrade((c.name = name) as Grade);
+    }
 
     const p = pointer.current;
     p.sx += (p.x - p.sx) * (1 - Math.exp(-dt * 3));
@@ -147,7 +178,10 @@ function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
       const x = ((point.x + 1) / 2) * size.width;
       const y = ((1 - point.y) / 2) * size.height;
       label.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-      const inside = shown && x > 50 && x < size.width - 50 && y > 40 && y < size.height;
+      // Names stay out of the half of the screen that holds a chapter's words.
+      const reading = stops === WIDE && at.current > 0.6 && at.current < 3.4;
+      const covered = reading && (Math.round(at.current) % 2 ? x > size.width * 0.44 : x < size.width * 0.53);
+      const inside = shown && !covered && x > 50 && x < size.width - 50 && y > 40 && y < size.height;
       const opacity = inside ? "1" : "0";
       if (label.style.opacity !== opacity) label.style.opacity = opacity;
     }
@@ -175,8 +209,9 @@ function World({ sim, still, place, labels, onKnock, onBurst }: Props) {
 
   return (
     <>
-      <hemisphereLight ref={hemisphere} args={["#ffffff", palette.bounce, 1.35]} />
+      <hemisphereLight ref={hemisphere} args={["#ffffff", "#ffffff", 1.35]} />
       <directionalLight
+        ref={lamp}
         position={[-6, 13, 9]}
         intensity={2.3}
         castShadow

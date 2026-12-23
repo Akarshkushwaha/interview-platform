@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BoardSketch, PairSnippet, TaskRuler } from "./Exhibits";
 import { Sim } from "./sim";
 import { Stage, type StageMode } from "./Stage";
+import type { Grade } from "./StageScene";
 import { Toy } from "./Toy";
 
 const STORY = [
@@ -17,16 +18,19 @@ const STORY = [
     title: "One file, two cursors",
     body: "You and the candidate type in the same editor. Run JavaScript, TypeScript or Python against real test cases, and both of you see what passed.",
     exhibit: <PairSnippet />,
+    grade: "red",
   },
   {
     title: "Then draw the system behind it",
     body: "Move the whole room to a shared board. Drop in a load balancer, a queue or a database, connect them, and ask what breaks first.",
     exhibit: <BoardSketch />,
+    grade: "amber",
   },
   {
     title: "Or start from work they did at home",
     body: "Set a task with a deadline. When it comes in, the interview room opens with a copy already loaded, so they can explain it and change it live.",
     exhibit: <TaskRuler />,
+    grade: "teal",
   },
 ];
 
@@ -42,8 +46,8 @@ function usePlace(main: React.RefObject<HTMLElement | null>) {
       let i = 0;
       while (i < anchors.length - 2 && y > anchors[i + 1]) i++;
       const t = Math.min(1, Math.max(0, (y - anchors[i]) / Math.max(1, anchors[i + 1] - anchors[i])));
-      // Rest at each stop, so nothing moves far while you read.
-      place.current = i + Math.min(1, Math.max(0, (t - 0.12) / 0.76));
+      // Rest at each stop, and arrive before the next words do, so nothing passes behind them.
+      place.current = i + Math.min(1, Math.max(0, (t - 0.16) / 0.48));
     };
     const measure = () => {
       const limit = document.documentElement.scrollHeight - window.innerHeight;
@@ -77,6 +81,7 @@ export function Landing() {
   const place = usePlace(main);
   const [sim] = useState(() => new Sim());
   const [mode, setMode] = useState<StageMode>("pending");
+  const [grade, setGrade] = useState<Grade>("theme");
   const knock = useCallback((service: number) => sim.knock(service), [sim]);
   const burst = useCallback(() => sim.burst(), [sim]);
 
@@ -91,7 +96,7 @@ export function Landing() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 h-16 border-b border-line bg-background">
+      <header data-grade={plain ? "theme" : grade} className="stage-bar sticky top-0 z-40 h-16 border-b border-line bg-background text-foreground">
         <div className="flex h-full items-center justify-between px-4 sm:px-8">
           <Link href="/" aria-label="CodeSync">
             <Logo />
@@ -113,11 +118,11 @@ export function Landing() {
             plain ? "absolute inset-x-0 top-0" : "sticky -mb-[calc(100lvh-4rem)]"
           )}
         >
-          <Stage sim={sim} place={place} mode={mode} setMode={setMode} onKnock={knock} onBurst={burst} />
+          <Stage sim={sim} place={place} mode={mode} setMode={setMode} grade={grade} onGrade={setGrade} onKnock={knock} onBurst={burst} />
         </div>
 
         <div className="pointer-events-none relative z-10">
-          <section data-stop className="flex h-[calc(100svh-4rem)] min-h-[35rem] flex-col px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7">
+          <section data-stop data-grade="theme" className="flex h-[calc(100svh-4rem)] min-h-[35rem] flex-col px-4 pb-4 pt-5 sm:px-8 sm:pb-8 sm:pt-7">
             <h1 className="hero-title">
               <span>
                 <span>Think</span> <span>out loud.</span>
@@ -141,29 +146,35 @@ export function Landing() {
             </div>
           </section>
 
-          {STORY.map(({ title, body, exhibit }, i) => (
+          {STORY.map(({ title, body, exhibit, grade }, i) => (
             <section
               key={title}
               data-stop
+              data-grade={grade}
               className={cn(
-                "flex px-4 sm:px-8",
-                plain ? "py-8 lg:py-12" : "min-h-[135svh] items-end pb-[8svh] lg:items-center lg:pb-0",
+                "flex px-4 text-foreground sm:px-8",
+                // Tall enough that the colour can change while no words are on screen.
+                plain
+                  ? "bg-background py-12 lg:py-20"
+                  : "min-h-[190svh] items-end pb-[6svh] lg:items-center lg:pb-0",
+                !plain && i === 0 && "mt-[40svh]",
+                !plain && i === STORY.length - 1 && "mb-[45svh]",
                 i % 2 ? "lg:justify-start" : "lg:justify-end"
               )}
             >
-              <div data-panel className="pointer-events-auto w-full border border-line bg-background sm:max-w-xl xl:max-w-2xl">
-                <div className="ticks h-4 border-b border-line" />
-                <div className="p-5 sm:p-8">
-                  <h2 className="display text-[1.75rem] sm:text-5xl">{title}</h2>
-                  <p className="mt-3 text-muted-foreground sm:mt-4 sm:text-lg">{body}</p>
+              <div data-panel className="bg-background max-lg:-mx-4 max-lg:px-4 max-lg:pt-4 sm:max-w-xl lg:w-[47vw] lg:max-w-none lg:bg-transparent">
+                {/* The same colour as the page, so the words stay clear of whatever is behind them. */}
+                <div className="lg:-ml-4 lg:w-fit lg:bg-background lg:p-4 lg:pt-3">
+                  <h2 className="chapter-title">{title}</h2>
+                  <p className="mt-3 max-w-[34rem] font-medium sm:mt-5 sm:text-xl sm:leading-snug">{body}</p>
                 </div>
-                {exhibit}
+                <div className="pointer-events-auto mt-5 sm:mt-8 lg:mt-4">{exhibit}</div>
               </div>
             </section>
           ))}
 
           <section data-stop className={cn("flex flex-col justify-end", plain ? "pt-8" : "min-h-[calc(100svh-4rem)] pt-[56svh]")}>
-            <div className="pointer-events-auto border-t border-line bg-background px-4 py-8 sm:px-8 lg:py-10">
+            <div data-grade="theme" className="pointer-events-auto border-t border-line bg-background px-4 py-8 sm:px-8 lg:py-10">
               <h2 className="display text-[clamp(2rem,5.1vw,6rem)] leading-[0.95]">Private to the people in the room</h2>
               <div className="mt-6 grid gap-5 sm:text-lg md:grid-cols-3 lg:grid-cols-[1fr_1fr_1fr_auto] lg:gap-8">
                 <p>Only the people on an interview can open it, join the call, or watch the recording.</p>
@@ -176,7 +187,7 @@ export function Landing() {
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-line bg-background">
+      <footer data-grade="theme" className="relative z-10 border-t border-line bg-background">
         <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-8">
           <Logo />
           <a

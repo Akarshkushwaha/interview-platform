@@ -4,25 +4,60 @@ import {
   type Path, type Sim, type V3,
 } from "./sim";
 
+/** One look for the whole scene. The page moves through several of them as it scrolls. */
 export interface Palette {
   sheet: string;
   body: string;
   raised: string;
   deep: string;
   chalk: string;
+  turret: string;
+  /** Requests on their way, sent back, and waiting. */
+  request: string;
+  returned: string;
+  waiting: string;
+  lamp: string;
+  band: string;
   dead: string;
   line: string;
+  key: string;
+  sky: string;
   bounce: string;
+  shade: string;
   shadow: number;
+  grid: number;
 }
-export const DARK: Palette = {
-  sheet: "#0E2A2F", body: "#2C636C", raised: "#366E78", deep: "#163B42", chalk: "#E6EDE4", dead: "#17363C", line: "#A9C0BB", bounce: "#1A3F46", shadow: 0.5,
+const INK = "#0A2227";
+const CHALK = "#F1F4EA";
+const VERMILION = "#F0492E";
+const MARIGOLD = "#F2B134";
+
+/** Night: petrol almost black, lit by a warm lamp. */
+export const NIGHT: Palette = {
+  sheet: "#07181C", body: "#1C6C74", raised: "#2A8C92", deep: "#0E3A41", chalk: "#F1F4EA", turret: "#F0492E",
+  request: "#FF5A3C", returned: "#F1F4EA", waiting: "#F2B134", lamp: "#FFC247", band: "#F2B134", dead: "#12282D",
+  line: "#8FD0CB", key: "#FFD9B0", sky: "#BFE9F0", bounce: "#5A1F16", shade: "#000000", shadow: 0.6, grid: 1,
 };
-export const LIGHT: Palette = {
-  sheet: "#E6EDE4", body: "#CFDCD0", raised: "#F1F5EF", deep: "#A9BDB1", chalk: "#0E2A2F", dead: "#8FA39A", line: "#0E2A2F", bounce: "#B2C2B8", shadow: 0.24,
+export const DAY: Palette = {
+  sheet: "#E6EDE4", body: "#0F7C80", raised: "#1E979A", deep: "#0E3A41", chalk: "#FFFFFF", turret: "#F0492E",
+  request: "#F0492E", returned: "#0E2A2F", waiting: "#F2B134", lamp: "#FFC247", band: "#F2B134", dead: "#8FA39A",
+  line: "#0E2A2F", key: "#FFF1DC", sky: "#FFFFFF", bounce: "#C98F7A", shade: "#0E3A41", shadow: 0.3, grid: 1,
 };
-const VERMILION = new THREE.Color("#F0492E");
-const MARIGOLD = new THREE.Color("#F2B134");
+export const RED: Palette = {
+  sheet: VERMILION, body: "#0E3A41", raised: "#15525A", deep: INK, chalk: CHALK, turret: MARIGOLD,
+  request: CHALK, returned: INK, waiting: MARIGOLD, lamp: MARIGOLD, band: MARIGOLD, dead: "#7C2213",
+  line: "#3B0D05", key: "#FFF0DC", sky: "#FFE3D6", bounce: "#D63A20", shade: "#5C1206", shadow: 0.55, grid: 2,
+};
+export const AMBER: Palette = {
+  sheet: MARIGOLD, body: "#0F7C80", raised: "#1E979A", deep: "#0E3A41", chalk: CHALK, turret: VERMILION,
+  request: VERMILION, returned: INK, waiting: CHALK, lamp: "#FFD879", band: CHALK, dead: "#8A6A2A",
+  line: INK, key: "#FFFFFF", sky: "#FFF3D6", bounce: "#D9962A", shade: "#6B3F00", shadow: 0.42, grid: 1.6,
+};
+export const TEAL: Palette = {
+  sheet: "#085C62", body: "#E3EADF", raised: "#FFFFFF", deep: "#9FC4BE", chalk: INK, turret: VERMILION,
+  request: VERMILION, returned: INK, waiting: MARIGOLD, lamp: VERMILION, band: MARIGOLD, dead: "#4B7F80",
+  line: "#062F33", key: "#FFF1DC", sky: "#E8FFFB", bounce: "#0E7A80", shade: "#012A2E", shadow: 0.5, grid: 1.6,
+};
 
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -54,19 +89,21 @@ export function createWorld(sim: Sim) {
   const keep = <T extends THREE.BufferGeometry>(g: T) => (geometries.push(g), g);
 
   // `tone` is the resting colour. `flat` turns the whole model into a line drawing by moving colour from lit to unlit.
-  const tones: { material: THREE.MeshLambertMaterial; tone: THREE.Color; pick: (p: Palette) => THREE.ColorRepresentation; quiet?: boolean }[] = [];
-  const solid = (pick: (p: Palette) => THREE.ColorRepresentation) => {
+  type Shade = Exclude<keyof Palette, "shadow" | "grid">;
+  const tones: { material: THREE.MeshLambertMaterial; tone: THREE.Color; shade: Shade; service: number }[] = [];
+  const solid = (shade: Shade, service = -1) => {
     const material = new THREE.MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-    tones.push({ material, tone: new THREE.Color(), pick });
+    tones.push({ material, tone: new THREE.Color(), shade, service });
     return material;
   };
-  const body = solid((p) => p.body);
-  const raised = solid((p) => p.raised);
-  const deep = solid((p) => p.deep);
-  const chalk = solid((p) => p.chalk);
-  const red = solid(() => VERMILION);
-  const yellow = solid(() => MARIGOLD);
-  const serverTones = SERVICE_AT.map(() => ({ body: solid((p) => p.body), top: solid((p) => p.raised) }));
+  const body = solid("body");
+  const raised = solid("raised");
+  const deep = solid("deep");
+  const chalk = solid("chalk");
+  const red = solid("turret");
+  const yellow = solid("band");
+  const lamp = solid("lamp");
+  const serverTones = SERVICE_AT.map((_, i) => ({ body: solid("body", i), top: solid("raised", i) }));
   const line = new THREE.LineBasicMaterial({ transparent: true });
   const minor = new THREE.LineBasicMaterial({ transparent: true });
   const major = new THREE.LineBasicMaterial({ transparent: true });
@@ -169,7 +206,7 @@ export function createWorld(sim: Sim) {
   const plinth = box(HALF * 2.1, 0.2, HALF * 2.1);
   const tray = box(HALF * 2, TRAY_H, HALF * 2);
   const handle = keep(new THREE.BoxGeometry(1.5, 0.13, 0.06));
-  const dim = solid((p) => p.deep);
+  const dim = solid("deep");
   const servers = SERVICE_AT.map(([x, , z], i) => {
     // Hinged on the far bottom edge, so it can fall over.
     const hinge = new THREE.Group();
@@ -178,10 +215,10 @@ export function createWorld(sim: Sim) {
     put(group, block(plinth.geometry, plinth.edges, deep), [x, 0.08, z], 0.45 + i * 0.1);
     const trays = Array.from({ length: TRAYS }, (_, t) => {
       const mesh = block(tray.geometry, tray.edges, t === TRAYS - 1 ? serverTones[i].top : serverTones[i].body);
-      const lamp = new THREE.Mesh(handle, dim);
-      put(mesh, lamp, [0, 0, HALF + 0.03]);
+      const light = new THREE.Mesh(handle, dim);
+      put(mesh, light, [0, 0, HALF + 0.03]);
       put(hinge, mesh, [-HALF, 0.2 + TRAY_H / 2 + t * (TRAY_H + TRAY_GAP), 0], 0.5 + i * 0.1 + t * 0.07);
-      return { mesh, lamp, out: 0 };
+      return { mesh, light, out: 0 };
     });
     return { hinge, trays, angle: 0, spin: 0, dark: 0 };
   });
@@ -220,8 +257,10 @@ export function createWorld(sim: Sim) {
   const cubes = new THREE.InstancedMesh(keep(new THREE.BoxGeometry(0.34, 0.34, 0.34)), new THREE.MeshLambertMaterial(), POOL);
   cubes.frustumCulled = false;
   const cubeMaterial = cubes.material as THREE.MeshLambertMaterial;
-  const plain = new THREE.Color();
-  for (let p = 0; p < POOL; p++) cubes.setColorAt(p, VERMILION);
+  const request = new THREE.Color();
+  const returned = new THREE.Color();
+  const waiting = new THREE.Color();
+  for (let p = 0; p < POOL; p++) cubes.setColorAt(p, request);
   group.add(cubes);
 
   /* The line that closes round the finished drawing. */
@@ -245,7 +284,8 @@ export function createWorld(sim: Sim) {
 
   const matrix = new THREE.Matrix4();
   const sheet = new THREE.Color();
-  let palette = DARK;
+  let shadow = 0;
+  let grid = 1;
   let painted = -1;
   let seenSent = 0;
   let seenWritten = 0;
@@ -257,21 +297,38 @@ export function createWorld(sim: Sim) {
     }
     line.opacity = 0.5 + 0.5 * flat;
     track.opacity = 0.45 + 0.35 * flat;
-    minor.opacity = palette === DARK ? 0.1 : 0.09;
-    major.opacity = palette === DARK ? 0.24 : 0.22;
-    shade.opacity = palette.shadow * (1 - flat);
+    minor.opacity = 0.09 * grid;
+    major.opacity = 0.22 * grid;
+    shade.opacity = shadow * (1 - flat);
     painted = flat;
   };
 
   const dead = new THREE.Color();
-  const setPalette = (next: Palette) => {
-    palette = next;
-    sheet.set(next.sheet);
-    dead.set(next.dead);
-    plain.set(next.chalk);
-    for (const entry of tones) entry.tone.set(entry.pick(next));
-    for (const material of [line, minor, major, track]) material.color.set(next.line);
-    for (const server of servers) server.dark = -1;
+  const other = new THREE.Color();
+  const between = (color: THREE.Color, a: Palette, b: Palette, k: number, name: Shade) =>
+    color.set(a[name]).lerp(other.set(b[name]), k);
+  const fade = (entry: (typeof tones)[number]) => {
+    const dark = entry.service < 0 ? 0 : servers[entry.service].dark;
+    if (dark > 0) entry.tone.lerp(dead, dark);
+  };
+  let look: [Palette, Palette, number] = [NIGHT, NIGHT, 0];
+
+  /** Colours everything `k` of the way from one look to the next. */
+  const grade = (a: Palette, b: Palette, k: number) => {
+    look = [a, b, k];
+    between(sheet, a, b, k, "sheet");
+    between(dead, a, b, k, "dead");
+    between(request, a, b, k, "request");
+    between(returned, a, b, k, "returned");
+    between(waiting, a, b, k, "waiting");
+    between(shade.color, a, b, k, "shade");
+    for (const material of [line, minor, major, track]) between(material.color, a, b, k, "line");
+    shadow = a.shadow + (b.shadow - a.shadow) * k;
+    grid = a.grid + (b.grid - a.grid) * k;
+    for (const entry of tones) {
+      between(entry.tone, a, b, k, entry.shade);
+      fade(entry);
+    }
     paint(Math.max(0, painted));
   };
 
@@ -323,10 +380,10 @@ export function createWorld(sim: Sim) {
       const dark = down ? Math.min(1, server.dark + dt * 3) : Math.max(0, server.dark - dt * 3);
       if (dark !== server.dark) {
         server.dark = dark;
-        const own = serverTones[i];
-        for (const material of [own.body, own.top]) {
-          const entry = tones.find((t) => t.material === material)!;
-          entry.tone.set(entry.pick(palette)).lerp(dead, dark);
+        for (const entry of tones) {
+          if (entry.service !== i) continue;
+          between(entry.tone, ...look, entry.shade);
+          fade(entry);
         }
         painted = -1;
       }
@@ -337,8 +394,8 @@ export function createWorld(sim: Sim) {
         part.out += ((busy ? 0.24 : 0) - part.out) * (1 - Math.exp(-dt * 12));
         part.mesh.position.z = part.out + slump * (t % 2 ? 0.22 : -0.16);
         part.mesh.position.x = -HALF - slump * (t % 2 ? 0.02 : 0.1);
-        const material = busy ? yellow : dim;
-        if (part.lamp.material !== material) part.lamp.material = material;
+        const material = busy ? lamp : dim;
+        if (part.light.material !== material) part.light.material = material;
       }
     }
 
@@ -357,7 +414,7 @@ export function createWorld(sim: Sim) {
       matrix.makeScale(s, s, s);
       matrix.setPosition(sim.position[p * 3], sim.position[p * 3 + 1], sim.position[p * 3 + 2]);
       cubes.setMatrixAt(p, matrix);
-      cubes.setColorAt(p, sim.tint[p] === 1 ? plain : sim.tint[p] === 2 ? MARIGOLD : VERMILION);
+      cubes.setColorAt(p, sim.tint[p] === 1 ? returned : sim.tint[p] === 2 ? waiting : request);
     }
     cubes.instanceMatrix.needsUpdate = true;
     if (cubes.instanceColor) cubes.instanceColor.needsUpdate = true;
@@ -379,6 +436,6 @@ export function createWorld(sim: Sim) {
     cubes.dispose();
   };
 
-  return { group, update, setPalette, dispose };
+  return { group, update, grade, sheet, dispose };
 }
 export type World = ReturnType<typeof createWorld>;

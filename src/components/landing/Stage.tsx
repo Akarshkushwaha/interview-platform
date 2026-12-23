@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { QUEUE_SIZE, SERVICES, TRAYS, type Sim } from "./sim";
 import { SystemDrawing } from "./SystemDrawing";
+import type { Grade } from "./StageScene";
 import { hasWebGL } from "./SystemModel";
 
 const Scene = dynamic(() => import("./StageScene"), { ssr: false, loading: () => null });
@@ -21,6 +22,8 @@ export function Stage({
   place,
   mode,
   setMode,
+  grade,
+  onGrade,
   onKnock,
   onBurst,
 }: {
@@ -28,6 +31,8 @@ export function Stage({
   place: React.RefObject<number>;
   mode: StageMode;
   setMode: (mode: StageMode) => void;
+  grade: Grade;
+  onGrade: (grade: Grade) => void;
   onKnock: (service: number) => void;
   onBurst: () => void;
 }) {
@@ -74,7 +79,7 @@ export function Stage({
 
   const canvas = mode === "live" || mode === "still";
   return (
-    <div ref={holder} aria-hidden className="absolute inset-0 overflow-hidden">
+    <div ref={holder} aria-hidden data-grade={grade} className="absolute inset-0 overflow-hidden bg-background">
       <SystemDrawing
         className={cn(
           "absolute inset-x-0 bottom-0 h-[68%] w-full transition-opacity duration-300",
@@ -82,7 +87,7 @@ export function Stage({
         )}
       />
       {canvas && (
-        <Scene sim={sim} place={place} labels={labels} still={mode === "still"} active={visible} onKnock={onKnock} onBurst={onBurst} onDrawn={() => setDrawn(true)} />
+        <Scene sim={sim} place={place} labels={labels} ground={holder} onGrade={onGrade} still={mode === "still"} active={visible} onKnock={onKnock} onBurst={onBurst} onDrawn={() => setDrawn(true)} />
       )}
       {mode === "live" &&
         NAMES.map((name, i) => (
