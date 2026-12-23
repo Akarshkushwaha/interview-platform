@@ -2,7 +2,7 @@
 
 One room for technical interviews. You and the candidate write code in the same editor, sketch the system on the same board, and talk over video. You can also set a take-home task and open the interview on the work they hand in.
 
-**Live demo:** [interview-platform on Vercel](https://interview-platform-bitv-9bjps380h-akarshs-projects-79cac0bf.vercel.app/)
+**Live demo:** [interview-platform on Vercel](https://interview-platform-bitv.vercel.app/)
 
 ![The CodeSync front page](docs/images/landing.png)
 
