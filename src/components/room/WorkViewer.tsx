@@ -4,7 +4,7 @@ import { useQuery } from "convex/react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Empty, Loading } from "@/components/shell/States";
-import { CODING_QUESTIONS, DESIGN_PROMPTS, LANGUAGES, type LanguageId } from "@/constants";
+import { CODING_QUESTIONS, DESIGN_PROMPTS, LANGUAGES, OWN_QUESTIONS, type LanguageId } from "@/constants";
 import type { Scope } from "@/hooks/useSharedDoc";
 import { cn } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
@@ -23,8 +23,10 @@ function describe(kind: "doc" | "board", name: string) {
       : `Board: ${DESIGN_PROMPTS.find((p) => `design:${p.id}` === name)?.title ?? "Design"}`;
   }
   const parts = name.split(":");
+  const own = OWN_QUESTIONS.find((q) => q.id === parts[1]);
+  if (parts[0] === "question") return `Question: ${own?.title ?? "Design board"}`;
   if (parts[0] === "assignment") return `Assignment, ${languageName(parts[1])}`;
-  return `${CODING_QUESTIONS.find((q) => q.id === parts[1])?.title ?? "Code"}, ${languageName(parts[2])}`;
+  return `${(own ?? CODING_QUESTIONS.find((q) => q.id === parts[1]))?.title ?? "Code"}, ${languageName(parts[2])}`;
 }
 
 /** Read-only view of everything written or drawn. */
@@ -64,7 +66,7 @@ export function WorkViewer({ scope, emptyText }: { scope: Scope; emptyText: stri
             key={current.name}
             scope={scope}
             name={current.name}
-            language={current.name.split(":").at(-1) as LanguageId}
+            language={current.name.startsWith("question:") ? "notepad" : (current.name.split(":").at(-1) as LanguageId)}
             editable={false}
           />
         ) : (

@@ -1,6 +1,6 @@
 // Pure data and types, used by the web app and the Convex functions alike.
 
-export const LANGUAGE_IDS = ["javascript", "typescript", "python", "java"] as const;
+export const LANGUAGE_IDS = ["javascript", "typescript", "python", "java", "cpp", "notepad"] as const;
 export type LanguageId = (typeof LANGUAGE_IDS)[number];
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -81,6 +81,7 @@ const NODE_CODE = {
     typescript: "class ListNode {\n  constructor(public val: number, public next: ListNode | null = null) {}\n}\n\n",
     python: "class ListNode:\n    def __init__(self, val, next=None):\n        self.val = val\n        self.next = next\n\n\n",
     java: "class ListNode {\n    int val;\n    ListNode next;\n    ListNode(int val) { this.val = val; }\n}\n\n",
+    cpp: "struct ListNode {\n    int val;\n    ListNode *next = nullptr;\n    ListNode(int val) : val(val) {}\n};\n\n",
   },
   tree: {
     javascript:
@@ -90,8 +91,32 @@ const NODE_CODE = {
     python:
       "class TreeNode:\n    def __init__(self, val, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\n\n",
     java: "class TreeNode {\n    int val;\n    TreeNode left, right;\n    TreeNode(int val) { this.val = val; }\n}\n\n",
+    cpp: "struct TreeNode {\n    int val;\n    TreeNode *left = nullptr, *right = nullptr;\n    TreeNode(int val) : val(val) {}\n};\n\n",
   },
 };
+
+const CPP_TYPES: Record<string, string> = {
+  int: "int", Integer: "int", long: "long long", double: "double", boolean: "bool", char: "char", void: "void",
+  String: "string", ListNode: "ListNode*", TreeNode: "TreeNode*",
+};
+
+/** The C++ type for a Java one: int[][] and List<List<Integer>> are both vector<vector<int>>. */
+function cppType(java: string): string {
+  // The one answer that mixes numbers with true and false.
+  if (java === "List<Object>") return "vector<variant<int, bool>>";
+  const inner = java.match(/^(.*)\[\]$/)?.[1] ?? java.match(/^List<(.*)>$/)?.[1];
+  if (inner) return `vector<${cppType(inner)}>`;
+  const stack = java.match(/^Stack<(.*)>$/)?.[1];
+  if (stack) return `stack<${cppType(stack)}>`;
+  // A row that mixes words and numbers.
+  if (java === "Object") return "variant<int, string>";
+  const type = CPP_TYPES[java];
+  if (!type) throw new Error(`No C++ type for ${java}`);
+  return type;
+}
+
+/** Lists go in by reference, so that a question about changing one in place makes sense. */
+const cppParam = (java: string) => cppType(java) + (/[\]>]$/.test(java) ? "&" : "");
 
 /** Fills in the starter code of every language from one signature. */
 export function questionsOn(topic: Topic, list: QuestionInput[]): CodeQuestion[] {
@@ -99,7 +124,7 @@ export function questionsOn(topic: Topic, list: QuestionInput[]): CodeQuestion[]
     const kinds = params.map(([, ts]) => kindOf(ts));
     const returnKind = kindOf(returns[0]);
     const used = [...kinds, returnKind];
-    const nodes = (language: LanguageId) =>
+    const nodes = (language: keyof (typeof NODE_CODE)["list"]) =>
       (used.some((k) => k === "list" || k === "lists") ? NODE_CODE.list[language] : "") +
       (used.includes("tree") ? NODE_CODE.tree[language] : "");
     const names = params.map(([param]) => param);
@@ -118,6 +143,12 @@ export function questionsOn(topic: Topic, list: QuestionInput[]): CodeQuestion[]
         java: `${nodes("java")}class Solution {\n    public ${returns[1]} ${name}(${params
           .map(([param, , java]) => `${java} ${param}`)
           .join(", ")}) {\n        // Write your solution here\n\n    }\n}\n`,
+        cpp: `#include <bits/stdc++.h>\nusing namespace std;\n\n${nodes("cpp")}class Solution {\npublic:\n    ${cppType(
+          returns[1]
+        )} ${name}(${params
+          .map(([param, , java]) => `${cppParam(java)} ${param}`)
+          .join(", ")}) {\n        // Write your solution here\n\n    }\n};\n`,
+        notepad: "",
       },
     };
   });

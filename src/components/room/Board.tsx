@@ -19,9 +19,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { Loading } from "@/components/shell/States";
 import type { Scope } from "@/hooks/useSharedDoc";
+import { type Block, type PartShape, partSize } from "@/constants/parts";
 import { cleanShape } from "@/lib/shapes";
 import { errorMessage } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
+import { PartsPanel } from "./PartsPanel";
 
 declare global {
   interface Window {
@@ -32,15 +34,77 @@ if (typeof window !== "undefined") window.EXCALIDRAW_ASSET_PATH = "/excalidraw/"
 
 const FLUSH_MS = 180;
 
-const PARTS = [
-  { label: "Client", type: "rectangle", w: 130, h: 70, column: -1 },
-  { label: "Load balancer", type: "diamond", w: 190, h: 110, column: 0 },
-  { label: "Service", type: "rectangle", w: 150, h: 80, column: 0 },
-  { label: "Cache", type: "ellipse", w: 140, h: 80, column: 1 },
-  { label: "Queue", type: "rectangle", w: 200, h: 54, column: 0 },
-  { label: "Database", type: "ellipse", w: 160, h: 100, column: 1 },
-  { label: "CDN", type: "ellipse", w: 130, h: 80, column: -1 },
-] as const;
+/** The parts nearly every design needs. The rest are in the panel. */
+const QUICK: { label: string; shape: PartShape; column: number }[] = [
+  { label: "Client", shape: "rectangle", column: -1 },
+  { label: "Load balancer", shape: "diamond", column: 0 },
+  { label: "Service", shape: "rectangle", column: 0 },
+  { label: "Cache", shape: "ellipse", column: 1 },
+  { label: "Queue", shape: "rectangle", column: 0 },
+  { label: "Database", shape: "ellipse", column: 1 },
+  { label: "CDN", shape: "ellipse", column: -1 },
+];
+
+// Room for the widest part, plus an arrow.
+const [BLOCK_X, BLOCK_Y] = [330, 160];
+
+type Skeletons = NonNullable<Parameters<typeof convertToExcalidrawElements>[0]>;
+
+const partSkeleton = (label: string, shape: PartShape, x: number, y: number, id?: string): Skeletons[number] => {
+  const { w, h } = partSize(label, shape);
+  return {
+    type: shape,
+    id,
+    x,
+    y,
+    width: w,
+    height: h,
+    roughness: 0,
+    label: { text: label, fontSize: 18, fontFamily: FONT_FAMILY.Nunito },
+  };
+};
+
+/** A block's parts and arrows, with its top left corner at 0,0. */
+function blockSkeletons(block: Block): { w: number; h: number; draw: (x: number, y: number) => Skeletons } {
+  const boxes = block.parts.map((p) => {
+    const { w, h } = partSize(p.label, p.shape);
+    // Centred in its grid cell, so rows and columns line up whatever the sizes.
+    return { ...p, w, h, x: p.col * BLOCK_X + (BLOCK_X - w) / 2, y: p.row * BLOCK_Y + (BLOCK_Y - h) / 2 };
+  });
+  const draw = (x: number, y: number) => [
+    ...boxes.map((b, i) => partSkeleton(b.label, b.shape, x + b.x, y + b.y, `part-${i}`)),
+    ...block.links.map(([from, to]): Skeletons[number] => {
+      const [a, b] = [boxes[from], boxes[to]];
+      const across = a.col !== b.col;
+      const side = Math.sign(across ? b.col - a.col : b.row - a.row);
+      // From the middle of the side facing the other part, to the middle of its facing side.
+      const edge = (box: typeof a, facing: number) => ({
+        x: box.x + box.w / 2 + (across ? facing * (box.w / 2 + 4) : 0),
+        y: box.y + box.h / 2 + (across ? 0 : facing * (box.h / 2 + 4)),
+      });
+      const [start, end] = [edge(a, side), edge(b, -side)];
+      return {
+        type: "arrow",
+        x: x + start.x,
+        y: y + start.y,
+        width: Math.abs(end.x - start.x),
+        height: Math.abs(end.y - start.y),
+        points: [
+          [0, 0],
+          [end.x - start.x, end.y - start.y],
+        ] as never,
+        roughness: 0,
+        start: { id: `part-${from}` },
+        end: { id: `part-${to}` },
+      };
+    }),
+  ];
+  return {
+    w: (Math.max(...boxes.map((b) => b.col)) + 1) * BLOCK_X,
+    h: (Math.max(...boxes.map((b) => b.row)) + 1) * BLOCK_Y,
+    draw,
+  };
+}
 
 /** Back to front, the way Excalidraw itself orders shapes. */
 function byStacking(a: ExcalidrawElement, b: ExcalidrawElement) {
@@ -92,7 +156,8 @@ function freeSpot(
     );
     if (!taken) return { x, y };
   }
-  return { x: centre.x, y: centre.y };
+  // Full around here, so go to the right of everything.
+  return { x: Math.max(...elements.map((e) => e.x + e.width)) + 60, y: centre.y - part.h / 2 };
 }
 
 export default function Board({ scope, board, editable }: { scope: Scope; board: string; editable: boolean }) {
@@ -178,26 +243,34 @@ export default function Board({ scope, board, editable }: { scope: Scope; board:
     });
   }, [rows, excalidraw]);
 
-  const insert = (part: (typeof PARTS)[number]) => {
+  const [allParts, setAllParts] = useState(false);
+  const place = (part: { w: number; h: number; column: number }, draw: (x: number, y: number) => Skeletons) => {
     if (!excalidraw) return;
     const { scrollX, scrollY, width, height, zoom } = excalidraw.getAppState();
     const centre = { x: width / 2 / zoom.value - scrollX, y: height / 2 / zoom.value - scrollY };
     const spot = freeSpot(excalidraw.getSceneElements(), centre, part);
-    const shapes = convertToExcalidrawElements([
-      {
-        type: part.type,
-        ...spot,
-        width: part.w,
-        height: part.h,
-        roughness: 0,
-        label: { text: part.label, fontSize: 18, fontFamily: FONT_FAMILY.Nunito },
-      },
-    ]);
+    const shapes = convertToExcalidrawElements(draw(spot.x, spot.y));
     excalidraw.updateScene({
       elements: [...excalidraw.getSceneElementsIncludingDeleted(), ...shapes],
-      appState: { selectedElementIds: { [shapes[0].id]: true } },
+      // Left unselected, because selecting opens a style panel on top of the drawing.
       captureUpdate: CaptureUpdateAction.IMMEDIATELY,
     });
+    const [left, top] = [-scrollX, -scrollY];
+    const [right, bottom] = [left + width / zoom.value, top + height / zoom.value];
+    if (spot.x < left || spot.y < top || spot.x + part.w > right || spot.y + part.h > bottom) {
+      excalidraw.scrollToContent(excalidraw.getSceneElements(), { fitToContent: true });
+    }
+  };
+  const insertPart = (label: string, shape: PartShape, column = 0) =>
+    place({ ...partSize(label, shape), column }, (x, y) => [partSkeleton(label, shape, x, y)]);
+  const insertBlock = (block: Block) => {
+    const { w, h, draw } = blockSkeletons(block);
+    place({ w, h, column: 0 }, draw);
+  };
+  // On a phone the panel covers the board, so it steps aside to show what was added.
+  const thenShow = <A extends unknown[]>(add: (...args: A) => void) => (...args: A) => {
+    if (window.matchMedia("(max-width: 767px)").matches) setAllParts(false);
+    add(...args);
   };
 
   const options = useMemo(
@@ -216,10 +289,17 @@ export default function Board({ scope, board, editable }: { scope: Scope; board:
       {editable && (
         <div className="no-scrollbar flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-line px-3 py-2">
           <span className="mr-1 whitespace-nowrap text-sm text-muted-foreground">Add a part</span>
-          {PARTS.map((part) => (
+          <button
+            onClick={() => setAllParts(!allParts)}
+            aria-expanded={allParts}
+            className="whitespace-nowrap bg-foreground px-2.5 py-1 text-sm font-semibold text-background"
+          >
+            All parts
+          </button>
+          {QUICK.map((part) => (
             <button
               key={part.label}
-              onClick={() => insert(part)}
+              onClick={() => insertPart(part.label, part.shape, part.column)}
               className="whitespace-nowrap border border-line px-2.5 py-1 text-sm font-semibold hover:bg-secondary"
             >
               {part.label}
@@ -227,22 +307,31 @@ export default function Board({ scope, board, editable }: { scope: Scope; board:
           ))}
         </div>
       )}
-      <div className="min-h-0 flex-1">
-        <Excalidraw
-          excalidrawAPI={setExcalidraw}
-          initialData={{
-            elements: initial.current ?? [],
-            scrollToContent: true,
-            // Let the sheet behind show through instead of Excalidraw's own grey.
-            appState: { viewBackgroundColor: "transparent", currentItemRoughness: 0, currentItemFontFamily: FONT_FAMILY.Nunito },
-          }}
-          onChange={onChange}
-          theme={resolvedTheme === "light" ? "light" : "dark"}
-          viewModeEnabled={!editable}
-          isCollaborating={editable}
-          validateEmbeddable={false}
-          UIOptions={options}
-        />
+      <div className="relative flex min-h-0 flex-1">
+        {editable && allParts && (
+          <PartsPanel
+            onPart={thenShow((label: string, shape: PartShape) => insertPart(label, shape))}
+            onBlock={thenShow(insertBlock)}
+            onClose={() => setAllParts(false)}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <Excalidraw
+            excalidrawAPI={setExcalidraw}
+            initialData={{
+              elements: initial.current ?? [],
+              scrollToContent: true,
+              // Let the sheet behind show through instead of Excalidraw's own grey.
+              appState: { viewBackgroundColor: "transparent", currentItemRoughness: 0, currentItemFontFamily: FONT_FAMILY.Nunito },
+            }}
+            onChange={onChange}
+            theme={resolvedTheme === "light" ? "light" : "dark"}
+            viewModeEnabled={!editable}
+            isCollaborating={editable}
+            validateEmbeddable={false}
+            UIOptions={options}
+          />
+        </div>
       </div>
     </div>
   );

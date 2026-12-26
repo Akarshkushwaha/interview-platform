@@ -309,6 +309,40 @@ describe("interviews", () => {
   });
 });
 
+describe("an interviewer's own question", () => {
+  const name = "question:own-1";
+  const write = (as: Actor, value: string) =>
+    as.mutation(api.workspace.pushDoc, { scope: { interviewId }, name, update: textUpdate(value) });
+
+  it("is written by the interviewer and only read by the candidate", async () => {
+    const scope = { interviewId };
+    await expect(candidate.mutation(api.workspace.openDoc, { scope, name })).rejects.toThrow(/access/i);
+    await host.mutation(api.workspace.openDoc, { scope, name });
+    await write(host, "Reverse a sentence");
+    expect(readDoc(await candidate.query(api.workspace.pullDoc, { scope, name }))).toBe("Reverse a sentence");
+    await expect(write(candidate, "Something easier")).rejects.toThrow(/access/i);
+    for (const other of [stranger, rival]) {
+      await expect(other.query(api.workspace.pullDoc, { scope, name })).rejects.toThrow(/access/i);
+      await expect(write(other, "x")).rejects.toThrow(/access/i);
+    }
+    // Both write the answer.
+    await candidate.mutation(api.workspace.openDoc, { scope, name: "code:own-1:cpp" });
+    expect(readDoc(await host.query(api.workspace.pullDoc, { scope, name: "code:own-1:cpp" }))).toContain("#include");
+  });
+
+  it("can be chosen by the interviewer only, and exists only in interviews", async () => {
+    await host.mutation(api.rooms.update, { interviewId, questionId: "own-1" });
+    expect((await candidate.query(api.rooms.get, { interviewId })).questionId).toBe("own-1");
+    await expect(candidate.mutation(api.rooms.update, { interviewId, questionId: "own-2" })).rejects.toThrow(/interviewer/i);
+    await expect(host.mutation(api.rooms.update, { interviewId, questionId: "own-99" })).rejects.toThrow(/unknown/i);
+    for (const bad of ["question:own-99", "question:two-sum", "code:own-1:toString", "question:own-1:x"]) {
+      await expect(host.mutation(api.workspace.openDoc, { scope: { interviewId }, name: bad })).rejects.toThrow(/access/i);
+    }
+    await expect(host.mutation(api.workspace.openDoc, { scope: { practice: true }, name })).rejects.toThrow(/access/i);
+    await expect(candidate.mutation(api.workspace.openDoc, { scope: { assignmentId }, name })).rejects.toThrow(/access/i);
+  });
+});
+
 describe("shared documents", () => {
   const name = "code:two-sum:javascript";
 
@@ -880,7 +914,9 @@ describe("practice", () => {
 
   it("only takes real questions, runnable languages and code files", async () => {
     await expect(candidate.mutation(api.practice.record, run({ questionId: "nope" }))).rejects.toThrow(/unknown/i);
-    await expect(candidate.mutation(api.practice.record, run({ language: "java" }))).rejects.toThrow(/cannot be run/i);
+    for (const language of ["java", "cpp", "notepad"]) {
+      await expect(candidate.mutation(api.practice.record, run({ language }))).rejects.toThrow(/cannot be run/i);
+    }
     await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "code:nope:python" })).rejects.toThrow(/access/i);
     await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "assignment:python" })).rejects.toThrow(/access/i);
     await expect(candidate.query(api.workspace.pullBoard, { scope, board: "design:chat" })).rejects.toThrow(/access/i);

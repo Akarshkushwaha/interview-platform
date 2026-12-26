@@ -24,6 +24,9 @@ export const LANGUAGES: { id: LanguageId; name: string; runnable: boolean }[] = 
   { id: "typescript", name: "TypeScript", runnable: true },
   { id: "python", name: "Python", runnable: true },
   { id: "java", name: "Java", runnable: false },
+  { id: "cpp", name: "C++", runnable: false },
+  // A plain page for thinking in words. It travels with the languages, so it is saved and shared like them.
+  { id: "notepad", name: "Notepad", runnable: false },
 ];
 
 export const CODING_QUESTIONS: CodeQuestion[] = [
@@ -43,6 +46,27 @@ export const CODING_QUESTIONS: CodeQuestion[] = [
   ...BITS,
 ];
 
+/** Places for questions an interviewer brings along. The text is a shared document, not part of this list. */
+export const OWN_QUESTIONS = [
+  { id: "own-1", title: "Your own question", topic: "Write your own" },
+  { id: "own-2", title: "Your own question 2", topic: "Write your own" },
+  { id: "own-3", title: "Your own question 3", topic: "Write your own" },
+];
+export const isOwnQuestion = (id: string) => OWN_QUESTIONS.some((q) => q.id === id);
+
+// There are no tests to call a function, so printing is how the code shows its answer.
+const OWN_STARTER: Record<LanguageId, string> = {
+  javascript: "// Write your solution here. Use console.log to see the result.\n\n",
+  typescript: "// Write your solution here. Use console.log to see the result.\n\n",
+  python: "# Write your solution here. Use print to see the result.\n\n",
+  java: "class Solution {\n    // Write your solution here\n\n}\n",
+  cpp: "#include <bits/stdc++.h>\nusing namespace std;\n\n// Write your solution here\n\n",
+  notepad: "",
+};
+
+/** The blank design board, which has room for a question of the interviewer's own. */
+export const OPEN_BOARD = "open-board";
+
 export interface DesignPrompt {
   id: string;
   title: string;
@@ -55,9 +79,9 @@ export interface DesignPrompt {
 
 export const DESIGN_PROMPTS: DesignPrompt[] = [
   {
-    id: "open-board",
-    title: "Open board",
-    topic: "Blank",
+    id: OPEN_BOARD,
+    title: "Your own question",
+    topic: "Write your own",
     minutes: 45,
     brief: "A blank sheet. Use it for a problem of your own, or to explain an idea.",
     requirements: [],
@@ -368,9 +392,12 @@ export const ASSIGNMENT_TEMPLATES: AssignmentTemplate[] = [
 export function starterFor(name: string): string | null {
   const parts = name.split(":");
   const [kind, id, lang] = parts;
+  if (kind === "question" && parts.length === 2) return isOwnQuestion(id) || id === OPEN_BOARD ? "" : null;
   if (kind === "code" && parts.length === 3) {
+    if (!LANGUAGE_IDS.includes(lang as LanguageId)) return null;
+    if (isOwnQuestion(id)) return OWN_STARTER[lang as LanguageId];
     const question = CODING_QUESTIONS.find((q) => q.id === id);
-    if (!question || !LANGUAGE_IDS.includes(lang as LanguageId)) return null;
+    if (!question) return null;
     return question.starterCode[lang as LanguageId];
   }
   if (kind === "assignment" && LANGUAGE_IDS.includes(id as LanguageId) && lang === undefined) return "";

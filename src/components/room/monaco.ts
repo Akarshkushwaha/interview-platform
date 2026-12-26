@@ -65,3 +65,10 @@ monaco.editor.defineTheme("sheet-light", {
 });
 
 loader.config({ monaco });
+
+// Closing an editor cancels whatever it was still working out, and Monaco leaves that cancellation
+// unhandled. It is not a failure. Anything else is still reported.
+window.addEventListener("unhandledrejection", (event) => {
+  const { name, message } = (event.reason ?? {}) as Partial<Error>;
+  if (name === "Canceled" && message === "Canceled") event.preventDefault();
+});

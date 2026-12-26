@@ -36,19 +36,27 @@ export function DesignStage({
   editable,
   toolbar,
   showProbes,
+  question,
 }: {
   scope: Scope;
   prompt: DesignPrompt;
   editable: boolean;
   toolbar?: React.ReactNode;
   showProbes: boolean;
+  /** Where the interviewer writes a question of their own. Replaces the prompt's text. */
+  question?: React.ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-line px-3 py-2">
         {toolbar}
         {/* Keyed so the brief opens again when the prompt changes. */}
-        {(prompt.requirements.length > 0 || !toolbar) && (
+        {question ? (
+          <details key={prompt.id} className="mt-1" open>
+            <summary className="cursor-pointer py-1 font-semibold">Question</summary>
+            <div className="mb-1 h-32 border border-line">{question}</div>
+          </details>
+        ) : (
           <details key={prompt.id} className="group mt-1" open>
             <summary className="cursor-pointer py-1 font-semibold">{prompt.title}</summary>
             <div className="grid gap-x-10 gap-y-2 pb-2 text-sm lg:grid-cols-[1.2fr_1fr_1fr]">

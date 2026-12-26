@@ -2,8 +2,8 @@ import { v } from "convex/values";
 import * as Y from "yjs";
 import { BOARD_NAMES, isBoardName, starterFor } from "../src/constants";
 import { cleanShape } from "../src/lib/shapes";
-import { mutation, query } from "./_generated/server";
-import { denied, fail, requireWorkspace, scopeArg } from "./lib/auth";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { denied, fail, requireParticipant, requireWorkspace, type Scope, scopeArg } from "./lib/auth";
 
 // Room for a whole document, because a browser sends everything again after a refused save.
 const MAX_UPDATE_BYTES = 260_000;
@@ -26,20 +26,31 @@ function starterSnapshot(starter: string) {
   return buffer(Y.encodeStateAsUpdate(doc));
 }
 
+/** The rules for one file, on top of the rules for the place it is in. */
+async function requireDoc(ctx: QueryCtx | MutationCtx, scope: Scope, name: string, mode: "read" | "write") {
+  const place = await requireWorkspace(ctx, scope, mode);
+  if ("practice" in scope && !name.startsWith("code:")) throw denied();
+  if (name.startsWith("question:")) {
+    // Questions exist only in interviews. The candidate reads them, and cannot reword them.
+    if (!("interviewId" in scope)) throw denied();
+    if (mode === "write") await requireParticipant(ctx, scope.interviewId, "interviewer");
+  }
+  return place;
+}
+
 /** Creates the document with its starter code the first time anyone opens it. */
 export const openDoc = mutation({
   args: { scope: scopeArg, name: v.string() },
   handler: async (ctx, args) => {
-    const scope = await requireWorkspace(ctx, args.scope, "read");
+    const scope = await requireDoc(ctx, args.scope, args.name, "read");
     const starter = starterFor(args.name);
     if (starter === null) throw denied();
-    if ("practice" in args.scope && !args.name.startsWith("code:")) throw denied();
     const existing = await ctx.db
       .query("docs")
       .withIndex("by_scope_name", (q) => q.eq("scope", scope).eq("name", args.name))
       .unique();
     if (existing) return;
-    await requireWorkspace(ctx, args.scope, "write");
+    await requireDoc(ctx, args.scope, args.name, "write");
     await ctx.db.insert("docs", {
       scope,
       name: args.name,
@@ -53,7 +64,7 @@ export const openDoc = mutation({
 export const pullDoc = query({
   args: { scope: scopeArg, name: v.string() },
   handler: async (ctx, args) => {
-    const scope = await requireWorkspace(ctx, args.scope, "read");
+    const scope = await requireDoc(ctx, args.scope, args.name, "read");
     const doc = await ctx.db
       .query("docs")
       .withIndex("by_scope_name", (q) => q.eq("scope", scope).eq("name", args.name))
@@ -92,7 +103,7 @@ function rebuild(parts: Uint8Array[]) {
 export const pushDoc = mutation({
   args: { scope: scopeArg, name: v.string(), update: v.bytes() },
   handler: async (ctx, args) => {
-    const scope = await requireWorkspace(ctx, args.scope, "write");
+    const scope = await requireDoc(ctx, args.scope, args.name, "write");
     if (args.update.byteLength > MAX_UPDATE_BYTES) fail("That change is too large.");
     const doc = await ctx.db
       .query("docs")

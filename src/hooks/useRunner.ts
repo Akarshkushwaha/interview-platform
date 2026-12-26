@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LANGUAGES } from "@/constants";
 import { checkResult } from "@/lib/runner/parse";
 import type { RunRequest, RunResult, SandboxJob } from "@/lib/runner/types";
 
@@ -48,7 +49,9 @@ export function useRunner() {
         tests: [],
         ms: 0,
       });
-      if (request.language === "java") return failed("Java cannot run in the browser.");
+      if (!LANGUAGES.some((l) => l.id === request.language && l.runnable)) {
+        return failed("This language cannot run in the browser.");
+      }
 
       setPhase("preparing");
       let code = request.code;

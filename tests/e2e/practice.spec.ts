@@ -92,3 +92,44 @@ test("next, the picker and an unknown question", async ({ browser }) => {
   await page.goto("/practice/not-a-question");
   await expect(page.locator('[data-testid="editor"]')).toHaveCount(0);
 });
+
+test("C++ can be written and the notepad keeps plain notes", async ({ browser }) => {
+  const { page, problems } = await openAs(browser, "host");
+  const pick = async (name: string) => {
+    await page.getByRole("combobox", { name: "Language" }).click();
+    await page.getByRole("option", { name, exact: true }).click();
+    await ready(page);
+  };
+  await page.goto("/practice/mirror-tree");
+  await ready(page);
+  await pick("C++");
+  await expect(page.locator(".view-lines")).toContainText("struct");
+  await expect(page.getByText("C++ can be edited here, but not run")).toBeVisible();
+  await page.screenshot({ path: "tests/e2e/.shots/practice-cpp.png" });
+
+  await pick("Notepad");
+  await expect(page.getByRole("button", { name: "Run" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Start again" })).toHaveCount(0);
+  await page.screenshot({ path: "tests/e2e/.shots/notepad-empty.png" });
+  const mark = `note${Date.now()}`;
+  await page.getByTestId("editor").click();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type(`${mark} swap the two children, then do the same for each child.`);
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Press Run")).toHaveCount(0);
+  await page.screenshot({ path: "tests/e2e/.shots/notepad.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "Notes" }).click();
+  await expect(page.getByRole("tab", { name: "Results" })).toHaveCount(0);
+  await expect(page.locator(".view-lines")).toContainText(mark);
+  await page.screenshot({ path: "tests/e2e/.shots/notepad-phone.png" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // The next visit opens on the last language used, and the notes are still on their page.
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole("combobox", { name: "Language" })).toContainText("C++");
+  await pick("Notepad");
+  await expect(page.locator(".view-lines")).toContainText(mark);
+  expect(problems).toEqual([]);
+});

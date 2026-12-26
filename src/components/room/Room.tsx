@@ -20,13 +20,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CODING_QUESTIONS, DESIGN_PROMPTS, type LanguageId } from "@/constants";
+import { CODING_QUESTIONS, DESIGN_PROMPTS, isOwnQuestion, type LanguageId, OPEN_BOARD, OWN_QUESTIONS } from "@/constants";
 import useIsMobile from "@/hooks/useIsMobile";
 import { colorFor, usePresence } from "@/hooks/usePresence";
 import { cn, errorMessage, type Interview } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import { CodeStage, QuestionBrief } from "./CodeStage";
 import { Board, DesignStage } from "./DesignStage";
+import { OwnQuestion } from "./OwnQuestion";
 import { Picker } from "./Picker";
 import { HostPanel } from "./HostPanel";
 import { RoomTimer } from "./RoomTimer";
@@ -80,7 +81,8 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
     }
   };
 
-  const question = CODING_QUESTIONS.find((q) => q.id === room.questionId) ?? CODING_QUESTIONS[0];
+  const own = isOwnQuestion(room.questionId);
+  const question = own ? undefined : (CODING_QUESTIONS.find((q) => q.id === room.questionId) ?? CODING_QUESTIONS[0]);
   const prompt = DESIGN_PROMPTS.find((p) => p.id === room.designPromptId) ?? DESIGN_PROMPTS[0];
   const language = room.language as LanguageId;
   const me = { id: account.clerkId, name: account.name };
@@ -193,17 +195,31 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
               {room.stage === "code" && (
                 <CodeStage
                   {...codeProps}
-                  docName={`code:${question.id}:${language}`}
+                  docName={`code:${question?.id ?? room.questionId}:${language}`}
                   question={question}
-                  brief={<QuestionBrief question={question} />}
+                  fillBrief={own}
+                  brief={
+                    question ? (
+                      <QuestionBrief question={question} />
+                    ) : (
+                      <OwnQuestion interviewId={interviewId} id={room.questionId} host={host} />
+                    )
+                  }
                   toolbar={
                     host && (
-                      <Picker
-                        label="Question"
-                        items={CODING_QUESTIONS}
-                        value={question.id}
-                        onPick={(id) => change({ questionId: id })}
-                      />
+                      <>
+                        <Picker
+                          label="Question"
+                          items={[...OWN_QUESTIONS, ...CODING_QUESTIONS]}
+                          value={question?.id ?? room.questionId}
+                          onPick={(id) => change({ questionId: id })}
+                        />
+                        {!own && (
+                          <Button size="sm" variant="outline" className="h-9" onClick={() => change({ questionId: OWN_QUESTIONS[0].id })}>
+                            Ask your own
+                          </Button>
+                        )}
+                      </>
                     )
                   }
                 />
@@ -215,14 +231,22 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
                   prompt={prompt}
                   editable
                   showProbes={host}
+                  question={prompt.id === OPEN_BOARD && <OwnQuestion interviewId={interviewId} id={OPEN_BOARD} host={host} bare />}
                   toolbar={
                     host && (
-                      <Picker
-                        label="Design prompt"
-                        items={DESIGN_PROMPTS}
-                        value={prompt.id}
-                        onPick={(id) => change({ designPromptId: id })}
-                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Picker
+                          label="Design prompt"
+                          items={DESIGN_PROMPTS}
+                          value={prompt.id}
+                          onPick={(id) => change({ designPromptId: id })}
+                        />
+                        {prompt.id !== OPEN_BOARD && (
+                          <Button size="sm" variant="outline" className="h-9" onClick={() => change({ designPromptId: OPEN_BOARD })}>
+                            Ask your own
+                          </Button>
+                        )}
+                      </div>
                     )
                   }
                 />

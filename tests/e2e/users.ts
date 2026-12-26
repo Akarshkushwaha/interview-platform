@@ -1,5 +1,5 @@
 import path from "node:path";
-import type { Browser, Page } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 
 // "+clerk_test" addresses never receive real email.
 export const USERS = {
@@ -42,3 +42,28 @@ export function localParts(minutesAhead: number) {
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
 }
+
+/** Books an interview with the test candidate and returns the path of its room. */
+export async function book(host: Page, title: string) {
+  await host.goto("/schedule");
+  const when = localParts(5);
+  await host.getByLabel("Title").fill(title);
+  await host.getByLabel("Candidate email").fill(USERS.candidate.email);
+  await host.getByLabel("Date", { exact: true }).fill(when.date);
+  await host.getByLabel("Start", { exact: true }).fill(when.time);
+  await host.getByRole("button", { name: "Book interview" }).click();
+  const row = host.getByRole("listitem").filter({ hasText: title });
+  await expect(row).toBeVisible();
+  return (await row.getByRole("link", { name: "Join" }).getAttribute("href"))!;
+}
+
+export async function pick(page: Page, label: string, option: string | RegExp) {
+  await page.getByRole("combobox", { name: label }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+}
+
+export const join = async (page: Page, path: string) => {
+  await page.goto(path);
+  await page.getByRole("button", { name: "Join the room" }).click({ timeout: 40_000 });
+  await expect(page.getByTestId("editor")).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+};

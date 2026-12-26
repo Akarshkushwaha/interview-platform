@@ -11,9 +11,11 @@ One room for technical interviews. You and the candidate write code in the same 
 **In the room**
 
 - **Shared code editor.** Both people type in one file and see each other's cursor. Work is saved as you type, so a refresh loses nothing. Each question and language keeps its own file.
-- **Run code.** JavaScript, TypeScript and Python run in the browser against test cases, and everyone sees the result. Java can be edited but not run.
+- **Run code.** JavaScript, TypeScript and Python run in the browser against test cases, and everyone sees the result. Java and C++ can be edited but not run.
+- **Notepad.** A plain page next to the languages, for writing down an approach in words. It is saved and shared like the code.
 - **369 coding questions, 20 design questions.** Coding questions cover 14 topics from arrays to dynamic programming, including linked lists, trees and graphs. Search by name, topic or the name a problem is widely known by, or filter by difficulty.
-- **System design board.** A shared Excalidraw board with ready-made parts: client, load balancer, service, cache, queue, database and CDN.
+- **Ask your own question.** Write or paste a question that is not in the list. The candidate reads it as you type and solves it in the shared editor. Only the interviewer can change the wording.
+- **System design board.** A shared Excalidraw board with about 60 parts, from DNS and API gateways to shards, event streams and circuit breakers. Search them, drop in ready-made blocks such as a database with replicas, or add a part under your own name.
 - **Video.** Camera, microphone, screen sharing and recording. The candidate sees a notice while a recording is running.
 - **Interviewer controls.** Choose the question, move everyone between code and design, run a shared timer, and keep private notes.
 

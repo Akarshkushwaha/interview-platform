@@ -1,30 +1,6 @@
-import { CODING_QUESTIONS, DESIGN_PROMPTS } from "../../src/constants";
-import { expect, type Page, test } from "@playwright/test";
-import { localParts, openAs, USERS } from "./users";
-
-async function book(host: Page, title: string) {
-  await host.goto("/schedule");
-  const when = localParts(5);
-  await host.getByLabel("Title").fill(title);
-  await host.getByLabel("Candidate email").fill(USERS.candidate.email);
-  await host.getByLabel("Date", { exact: true }).fill(when.date);
-  await host.getByLabel("Start", { exact: true }).fill(when.time);
-  await host.getByRole("button", { name: "Book interview" }).click();
-  const row = host.getByRole("listitem").filter({ hasText: title });
-  await expect(row).toBeVisible();
-  return (await row.getByRole("link", { name: "Join" }).getAttribute("href"))!;
-}
-
-async function pick(page: Page, label: string, option: string | RegExp) {
-  await page.getByRole("combobox", { name: label }).click();
-  await page.getByRole("option", { name: option, exact: true }).click();
-}
-
-const join = async (page: Page, path: string) => {
-  await page.goto(path);
-  await page.getByRole("button", { name: "Join the room" }).click({ timeout: 40_000 });
-  await expect(page.getByTestId("editor")).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
-};
+import { CODING_QUESTIONS, DESIGN_PROMPTS, OWN_QUESTIONS } from "../../src/constants";
+import { expect, test } from "@playwright/test";
+import { book, join, localParts, openAs, pick, USERS } from "./users";
 
 test("editing an interview, then marking it done", async ({ browser }) => {
   const title = `Edit me ${Date.now()}`;
@@ -106,7 +82,7 @@ test("every control in the room", async ({ browser }) => {
   await test.step("question and language", async () => {
     await host.getByRole("button", { name: "Question", exact: true }).click();
     const chooser = host.getByRole("dialog", { name: "Choose a question" });
-    await expect(chooser.getByRole("status")).toHaveText(`${CODING_QUESTIONS.length} to choose from`);
+    await expect(chooser.getByRole("status")).toHaveText(`${CODING_QUESTIONS.length + OWN_QUESTIONS.length} to choose from`);
     await chooser.getByRole("button", { name: "Hard", exact: true }).click();
     await expect(chooser.getByRole("listitem").filter({ hasText: "Easy" })).toHaveCount(0);
     await chooser.getByRole("button", { name: "All", exact: true }).click();
@@ -122,6 +98,16 @@ test("every control in the room", async ({ browser }) => {
     await pick(host, "Language", "Java");
     await expect(candidate.getByText("Java can be edited here, but not run")).toBeVisible();
     await expect(candidate.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
+    await pick(host, "Language", "C++");
+    await expect(candidate.getByText("C++ can be edited here, but not run")).toBeVisible();
+    await expect(candidate.locator(".view-lines")).toContainText("class Solution");
+    // The notepad is one page that everyone writes on.
+    await pick(host, "Language", "Notepad");
+    await expect(candidate.getByRole("button", { name: "Run", exact: true })).toHaveCount(0);
+    await expect(candidate.getByTestId("editor")).toHaveAttribute("data-ready", "true");
+    await candidate.getByTestId("editor").click();
+    await candidate.keyboard.type("Swap every pair of children");
+    await expect(host.locator(".view-lines")).toContainText(/Swap.every.pair/);
     await pick(candidate, "Language", "TypeScript");
     await expect(host.getByRole("combobox", { name: "Language" })).toContainText("TypeScript");
     await expect(host.getByTestId("editor")).toHaveAttribute("data-ready", "true");

@@ -46,6 +46,8 @@ interface Props {
   question?: CodeQuestion;
   /** Left-hand panel: the problem statement or the assignment brief. */
   brief: React.ReactNode;
+  /** The brief scrolls by itself and wants the whole panel. */
+  fillBrief?: boolean;
   toolbar?: React.ReactNode;
   me?: { id: string; name: string };
   peers?: Peer[];
@@ -55,7 +57,7 @@ interface Props {
 export function CodeStage(props: Props) {
   const { interviewId, assignmentId, onPractice, docName, language, onLanguage, editable, question, brief, toolbar } = props;
   const isMobile = useIsMobile();
-  const [pane, setPane] = useState<"brief" | "code" | "result">(props.onPractice ? "brief" : "code");
+  const [chosenPane, setPane] = useState<"brief" | "code" | "result">(props.onPractice ? "brief" : "code");
   const [saveState, setSaveState] = useState<SaveState>("loading");
   const read = useRef<() => string>(() => "");
   const write = useRef<(value: string) => void>(() => {});
@@ -71,7 +73,11 @@ export function CodeStage(props: Props) {
   const [local, setLocal] = useState<{ doc: string; result: RunResult } | null>(null);
   const result = interviewId ? parseResult(shared?.result) : local?.doc === docName ? local.result : null;
 
-  const runnable = LANGUAGES.find((l) => l.id === language)?.runnable ?? false;
+  const { name: languageName, runnable } = LANGUAGES.find((l) => l.id === language) ?? LANGUAGES[0];
+  const notepad = language === "notepad";
+  // Without a way to run there are no results, so the writing gets that space.
+  const panes = runnable ? (["brief", "code", "result"] as const) : (["brief", "code"] as const);
+  const pane = !runnable && chosenPane === "result" ? "code" : chosenPane;
   const scope = interviewId ? { interviewId } : assignmentId ? { assignmentId } : { practice: true as const };
 
   const onRun = async () => {
@@ -115,7 +121,7 @@ export function CodeStage(props: Props) {
       <RunPanel result={result} by={interviewId ? shared?.by : undefined} alone={!interviewId} />
     </div>
   );
-  const briefNode = <div className="h-full overflow-y-auto p-5">{brief}</div>;
+  const briefNode = <div className={cn("h-full", !props.fillBrief && "overflow-y-auto p-5")}>{brief}</div>;
 
   return (
     <div className="flex h-full flex-col">
@@ -142,13 +148,15 @@ export function CodeStage(props: Props) {
           </span>
         )}
         <div className="ml-auto flex items-center gap-3">
-          {!runnable && <span className="text-sm text-muted-foreground">Java can be edited here, but not run</span>}
-          {onPractice && question && (
+          {!runnable && !notepad && (
+            <span className="text-sm text-muted-foreground">{languageName} can be edited here, but not run</span>
+          )}
+          {onPractice && question && !notepad && (
             <Button size="sm" variant="ghost" onClick={() => setRestarting(true)} disabled={saveState === "loading"}>
               Start again
             </Button>
           )}
-          {phase === "idle" ? (
+          {notepad && phase === "idle" ? null : phase === "idle" ? (
             <Button size="sm" onClick={onRun} disabled={!runnable || saveState === "loading"}>
               <PlayIcon /> Run
             </Button>
@@ -165,7 +173,7 @@ export function CodeStage(props: Props) {
           open={restarting}
           onOpenChange={setRestarting}
           title="Start this one again?"
-          body={`This replaces your ${LANGUAGES.find((l) => l.id === language)?.name} code with the starting code. Your progress stays.`}
+          body={`This replaces your ${languageName} code with the starting code. Your progress stays.`}
           action="Start again"
           dismiss="Keep my code"
           onConfirm={() => write.current(question.starterCode[language])}
@@ -174,8 +182,8 @@ export function CodeStage(props: Props) {
 
       {isMobile ? (
         <>
-          <div role="tablist" className="grid grid-cols-3 border-b border-line">
-            {(["brief", "code", "result"] as const).map((p) => (
+          <div role="tablist" className="grid auto-cols-fr grid-flow-col border-b border-line">
+            {panes.map((p) => (
               <button
                 key={p}
                 role="tab"
@@ -183,7 +191,7 @@ export function CodeStage(props: Props) {
                 onClick={() => setPane(p)}
                 className={cn("py-2.5 text-sm font-semibold", pane === p ? "bg-secondary" : "text-muted-foreground")}
               >
-                {{ brief: "Task", code: "Code", result: "Results" }[p]}
+                {{ brief: "Task", code: notepad ? "Notes" : "Code", result: "Results" }[p]}
               </button>
             ))}
           </div>
@@ -201,15 +209,19 @@ export function CodeStage(props: Props) {
           </ResizablePanel>
           <ResizableHandle className="bg-line" />
           <ResizablePanel defaultSize={68}>
-            <ResizablePanelGroup direction="vertical">
-              <ResizablePanel defaultSize={66} minSize={25}>
-                {editorNode}
-              </ResizablePanel>
-              <ResizableHandle className="bg-line" />
-              <ResizablePanel defaultSize={34} minSize={10}>
-                {resultNode}
-              </ResizablePanel>
-            </ResizablePanelGroup>
+            {runnable ? (
+              <ResizablePanelGroup direction="vertical">
+                <ResizablePanel defaultSize={66} minSize={25}>
+                  {editorNode}
+                </ResizablePanel>
+                <ResizableHandle className="bg-line" />
+                <ResizablePanel defaultSize={34} minSize={10}>
+                  {resultNode}
+                </ResizablePanel>
+              </ResizablePanelGroup>
+            ) : (
+              editorNode
+            )}
           </ResizablePanel>
         </ResizablePanelGroup>
       )}

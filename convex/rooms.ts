@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { CODING_QUESTIONS, DESIGN_PROMPTS, LANGUAGE_IDS, starterFor } from "../src/constants";
+import { CODING_QUESTIONS, DESIGN_PROMPTS, isOwnQuestion, LANGUAGE_IDS, starterFor } from "../src/constants";
 import { parseResult } from "../src/lib/runner/parse";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -59,7 +59,10 @@ export const update = mutation({
       fail("Only an interviewer can change this.");
     }
     if (change.stage === "assignment" && !interview.assignmentId) fail("There is no assignment here.");
-    if (change.questionId !== undefined && !CODING_QUESTIONS.some((q) => q.id === change.questionId)) fail("Unknown question.");
+    const { questionId } = change;
+    if (questionId !== undefined && !isOwnQuestion(questionId) && !CODING_QUESTIONS.some((q) => q.id === questionId)) {
+      fail("Unknown question.");
+    }
     if (change.designPromptId !== undefined && !DESIGN_PROMPTS.some((p) => p.id === change.designPromptId)) fail("Unknown prompt.");
     if (change.language !== undefined && !(LANGUAGE_IDS as readonly string[]).includes(change.language)) fail("Unknown language.");
 

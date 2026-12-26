@@ -24,6 +24,9 @@ interface Props {
   /** Hands the parent a way to read the current text, and to replace it. */
   onReader?: (read: () => string, write: (value: string) => void) => void;
   onSaveState?: (state: SaveState) => void;
+  /** What to call it, when it is not the main editor. */
+  label?: string;
+  placeholder?: string;
 }
 
 const NO_PEERS: Peer[] = [];
@@ -32,8 +35,9 @@ const NO_PEERS: Peer[] = [];
 const cssText = (value: string) => value.replace(/[^\p{L}\p{N} .'-]/gu, "").replace(/'/g, "\\'").slice(0, 40);
 
 export default function SharedEditor(props: Props) {
-  const { scope, name, language, editable, me, peers = NO_PEERS, publish, onReader, onSaveState } = props;
+  const { scope, name, language, editable, me, peers = NO_PEERS, publish, onReader, onSaveState, label, placeholder } = props;
   const { doc, text, ready, missing, saveState } = useSharedDoc(scope, name, editable);
+  const notepad = language === "notepad";
   const { resolvedTheme } = useTheme();
   const [instance, setInstance] = useState<editor.IStandaloneCodeEditor | null>(null);
   const [awareness, setAwareness] = useState<Awareness | null>(null);
@@ -122,16 +126,16 @@ export default function SharedEditor(props: Props) {
   }, [instance, awareness, ready, text]);
 
   if (missing && !editable) {
-    return <p className="p-6 text-muted-foreground">Nothing was written here.</p>;
+    return <p className="p-6 text-muted-foreground">{placeholder ?? "Nothing was written here."}</p>;
   }
 
   return (
-    <div className="relative h-full" data-testid="editor" data-ready={ready && !!instance}>
+    <div className="relative h-full" data-testid={label ? "question" : "editor"} data-ready={ready && !!instance}>
       <style>{labels}</style>
       <Editor
         height="100%"
         path={`${Object.values(scope)[0]}/${name}`}
-        language={language}
+        language={notepad ? "plaintext" : language}
         theme={resolvedTheme === "light" ? "sheet-light" : "sheet-dark"}
         loading={<Loading label="Opening the editor" />}
         onMount={setInstance}
@@ -146,9 +150,24 @@ export default function SharedEditor(props: Props) {
           automaticLayout: true,
           padding: { top: 18, bottom: 18 },
           wordWrap: "on",
-          tabSize: language === "python" || language === "java" ? 4 : 2,
+          tabSize: ["python", "java", "cpp"].includes(language) ? 4 : 2,
           fixedOverflowWidgets: true,
-          ariaLabel: "Code editor. Press Control M to let Tab move focus.",
+          // A plain page: no line numbers, no code font, no guessing the next word.
+          ...(notepad && {
+            lineNumbers: "off",
+            folding: false,
+            renderLineHighlight: "none",
+            occurrencesHighlight: "off",
+            bracketPairColorization: { enabled: false },
+            quickSuggestions: false,
+            wordBasedSuggestions: "off",
+            fontFamily: "var(--font-archivo), sans-serif",
+            fontSize: 16,
+            placeholder: placeholder ?? "Write anything here. It saves as you type.",
+          }),
+          ariaLabel: notepad
+            ? `${label ?? "Notepad"}. Press Control M to let Tab move focus.`
+            : "Code editor. Press Control M to let Tab move focus.",
         }}
       />
     </div>

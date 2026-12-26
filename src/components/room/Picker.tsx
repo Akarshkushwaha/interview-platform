@@ -12,7 +12,7 @@ export interface PickerItem {
   title: string;
   aka?: string;
   topic: string;
-  minutes: number;
+  minutes?: number;
   difficulty?: string;
   done?: boolean;
 }
@@ -139,8 +139,7 @@ export function Picker({
                           {item.done && <span className="ml-3 text-sm font-semibold text-moss">Solved</span>}
                         </span>
                         <span className="shrink-0 text-sm text-muted-foreground">
-                          {item.difficulty ? `${item.difficulty}, ` : ""}
-                          {item.minutes} min
+                          {[item.difficulty, item.minutes && `${item.minutes} min`].filter(Boolean).join(", ")}
                         </span>
                       </button>
                     </li>

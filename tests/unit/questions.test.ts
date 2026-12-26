@@ -42,6 +42,8 @@ describe("coding questions", () => {
       expect(q.starterCode.javascript).toContain(`function ${q.entry.js}(`);
       expect(q.starterCode.typescript).toContain(`function ${q.entry.js}(`);
       expect(q.starterCode.python).toContain(`def ${q.entry.python}(`);
+      expect(q.starterCode.cpp).toMatch(new RegExp(` ${q.entry.js}\\(`));
+      expect(q.starterCode.notepad).toBe("");
     }
   });
 

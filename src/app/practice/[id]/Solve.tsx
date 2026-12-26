@@ -44,13 +44,14 @@ export function Solve({ questionId }: { questionId: string }) {
 
   const onLanguage = (value: LanguageId) => {
     setLanguage(value);
+    // The next question should open on code again, not on an empty page.
+    if (value === "notepad") return;
     try {
       localStorage.setItem(LANGUAGE_KEY, value);
     } catch {}
   };
 
   const onPractice = async (result: RunResult) => {
-    if (result.language === "java") return;
     const today = localDay();
     const passed = allPassed(result);
     try {
