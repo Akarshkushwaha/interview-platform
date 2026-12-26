@@ -16,6 +16,7 @@ const LINKS = [
   { href: "/practice", label: "Practice" },
   { href: "/assignments", label: "Assignments" },
   { href: "/recordings", label: "Recordings" },
+  { href: "/profile", label: "Profile" },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {

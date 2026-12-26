@@ -6,6 +6,7 @@ import {
   email,
   fail,
   getUser,
+  link,
   MAX_OPEN_PER_PERSON,
   newInviteToken,
   requireAssignment,
@@ -112,20 +113,6 @@ export const markOpened = mutation({
     }
   },
 });
-
-function link(value: string, label: string) {
-  const trimmed = text(value, label, 500);
-  if (!trimmed) return undefined;
-  let url: URL;
-  try {
-    url = new URL(trimmed);
-  } catch {
-    fail(`${label} must be a full link starting with https://`);
-  }
-  // Anything but https (javascript:, data:) would run or load in the reviewer's browser.
-  if (url.protocol !== "https:") fail(`${label} must start with https://`);
-  return url.toString();
-}
 
 const work = { repoUrl: v.string(), demoUrl: v.string(), summary: v.string(), language: v.string() };
 

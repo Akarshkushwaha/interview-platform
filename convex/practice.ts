@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { CODING_QUESTIONS, LANGUAGES } from "../src/constants";
 import { believableDay } from "../src/lib/streak";
 import { internal } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { fail, practiceScope, requireUser } from "./lib/auth";
 
 // Practice belongs to one person. No function here takes a user as an argument.
@@ -27,6 +27,15 @@ export const mine = query({
     };
   },
 });
+
+async function solvedSince(ctx: MutationCtx, clerkId: string, time: number) {
+  const rows = await ctx.db
+    .query("practice")
+    .withIndex("by_user_question", (q) => q.eq("userId", clerkId))
+    .collect();
+  // The tick is written in the same transaction as the day, so allow for the clock rounding.
+  return rows.filter((r) => r.solvedAt !== undefined && r.solvedAt >= time - 1000).map((r) => r.questionId);
+}
 
 /**
  * Notes a run. The code ran in the caller's browser, so "solved" is their own word for it. That is
@@ -55,7 +64,13 @@ export const record = mutation({
       .query("practiceDays")
       .withIndex("by_user_day", (q) => q.eq("userId", user.clerkId).eq("day", today))
       .unique();
-    if (!counted) await ctx.db.insert("practiceDays", { userId: user.clerkId, day: today });
+    if (!counted) {
+      await ctx.db.insert("practiceDays", { userId: user.clerkId, day: today, questionIds: [questionId] });
+    } else if (!counted.questionIds?.includes(questionId)) {
+      // A day begun before questions were kept starts with the ones first solved in it.
+      const before = counted.questionIds ?? (await solvedSince(ctx, user.clerkId, counted._creationTime));
+      await ctx.db.patch(counted._id, { questionIds: [...new Set([...before, questionId])] });
+    }
   },
 });
 

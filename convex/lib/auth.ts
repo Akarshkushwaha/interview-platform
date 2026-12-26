@@ -108,6 +108,20 @@ export function text(value: string, label: string, max: number, required = false
   return trimmed;
 }
 
+export function link(value: string, label: string) {
+  const trimmed = text(value, label, 500);
+  if (!trimmed) return undefined;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    fail(`${label} must be a full link starting with https://`);
+  }
+  // Anything but https (javascript:, data:) would run or load in the browser of whoever clicks it.
+  if (url.protocol !== "https:") fail(`${label} must start with https://`);
+  return url.toString();
+}
+
 export function email(value: string) {
   const normal = value.trim().toLowerCase();
   if (normal.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normal)) {

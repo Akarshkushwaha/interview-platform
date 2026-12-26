@@ -9,6 +9,7 @@ const PAGES: { path: string; heading: RegExp; user: UserKey }[] = [
   { path: "/assignments", heading: /Assignments/, user: "host" },
   { path: "/assignments/new", heading: /Set an assignment/, user: "host" },
   { path: "/practice", heading: /^Practice/, user: "host" },
+  { path: "/profile", heading: /^Hana/, user: "host" },
   { path: "/recordings", heading: /Recordings/, user: "host" },
 ];
 

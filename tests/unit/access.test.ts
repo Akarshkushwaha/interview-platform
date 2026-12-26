@@ -138,7 +138,7 @@ describe("outsiders", () => {
       "interviews.listMine", "interviews.getByCallId", "interviews.callAccess",
       "interviews.schedule", "interviews.startInstant", "interviews.acceptInvite",
       "assignments.listMine", "assignments.get", "assignments.create",
-      "practice.mine", "practice.record",
+      "practice.mine", "practice.record", "profile.mine", "profile.save",
     ]) covered.add(name);
 
     const sources = import.meta.glob("../../convex/*.ts", { eager: true, query: "?raw", import: "default" });
@@ -942,5 +942,85 @@ describe("practice", () => {
       updates: (await ctx.db.query("docUpdates").collect()).length,
     }));
     expect(left).toEqual({ practice: ["stranger"], days: ["stranger"], docs: ["p:stranger"], updates: 1 });
+  });
+});
+
+describe("profile", () => {
+  const blank = { headline: "", location: "", bio: "", linkedin: "", github: "", website: "" };
+  const run = (over: object = {}) => ({
+    questionId: "two-sum",
+    language: "python",
+    solved: true,
+    day: new Date().toISOString().slice(0, 10),
+    ...over,
+  });
+
+  it("refuses signed-out callers", async () => {
+    await expect(t.query(api.profile.mine, {})).rejects.toThrow(/sign in/i);
+    await expect(t.mutation(api.profile.save, blank)).rejects.toThrow(/sign in/i);
+  });
+
+  it("is only ever the caller's own", async () => {
+    await candidate.mutation(api.profile.save, { ...blank, bio: "my private bio", github: "github.com/casey" });
+    await candidate.mutation(api.practice.record, run());
+    const mine = await candidate.query(api.profile.mine, {});
+    expect(mine.about).toEqual({ bio: "my private bio", github: "https://github.com/casey" });
+    expect(mine.solved).toMatchObject([{ id: "two-sum" }]);
+    for (const other of [host, stranger]) {
+      expect(await other.query(api.profile.mine, {})).toEqual({ about: {}, solved: [], days: [] });
+    }
+    // The host interviews this candidate. Nothing the interview returns carries the profile.
+    expect(JSON.stringify(await host.query(api.interviews.listMine, {}))).not.toContain("my private bio");
+  });
+
+  it("survives a new sign-in, and can be emptied", async () => {
+    await candidate.mutation(api.profile.save, { ...blank, headline: "  Student  " });
+    await t.mutation(internal.users.syncFromWebhook, {
+      clerkId: "candidate", name: "New Name", email: "candidate@example.com", emailVerified: true,
+    });
+    expect((await candidate.query(api.profile.mine, {})).about).toEqual({ headline: "Student" });
+    await candidate.mutation(api.profile.save, blank);
+    expect((await candidate.query(api.profile.mine, {})).about).toEqual({});
+  });
+
+  it("only takes safe links to the right sites", async () => {
+    for (const bad of [
+      { website: "javascript:alert(1)" },
+      { website: "data:text/html,x" },
+      { website: "http://example.com" },
+      { website: "not a link" },
+      { website: "nodots" },
+      { linkedin: "https://evil.example/linkedin.com" },
+      { linkedin: "https://linkedin.com@evil.example" },
+      { linkedin: "https://notlinkedin.com/in/x" },
+      { github: "https://github.com.evil.example/x" },
+      { bio: "x".repeat(601) },
+      { headline: "x".repeat(101) },
+    ]) {
+      await expect(candidate.mutation(api.profile.save, { ...blank, ...bad }), JSON.stringify(bad)).rejects.toThrow();
+    }
+    await candidate.mutation(api.profile.save, { ...blank, linkedin: "https://in.linkedin.com/in/x" });
+    expect((await candidate.query(api.profile.mine, {})).about.linkedin).toBe("https://in.linkedin.com/in/x");
+  });
+
+  it("keeps which questions were solved each day, once each", async () => {
+    await candidate.mutation(api.practice.record, run({ solved: false }));
+    expect((await candidate.query(api.profile.mine, {})).days).toEqual([]);
+    for (const questionId of ["two-sum", "two-sum", "valid-parentheses"]) {
+      await candidate.mutation(api.practice.record, run({ questionId }));
+    }
+    const { days } = await candidate.query(api.profile.mine, {});
+    expect(days).toEqual([{ day: run().day, questionIds: ["two-sum", "valid-parentheses"] }]);
+  });
+
+  it("completes a day begun before questions were kept", async () => {
+    await candidate.mutation(api.practice.record, run());
+    await t.run(async (ctx) => {
+      const row = await ctx.db.query("practiceDays").first();
+      await ctx.db.patch(row!._id, { questionIds: undefined });
+    });
+    await candidate.mutation(api.practice.record, run({ questionId: "valid-parentheses" }));
+    const { days } = await candidate.query(api.profile.mine, {});
+    expect(days[0].questionIds).toEqual(["two-sum", "valid-parentheses"]);
   });
 });

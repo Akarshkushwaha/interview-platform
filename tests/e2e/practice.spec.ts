@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { CODING_QUESTIONS } from "../../src/constants";
+import { localDay } from "../../src/lib/streak";
 import { answers } from "../unit/answers/arrays";
 import { openAs } from "./users";
 
@@ -64,6 +65,14 @@ test("solve a question alone, keep it, and nobody else sees it", async ({ browse
   await page.getByRole("searchbox").fill("two sum");
   await expect(page.getByRole("link", { name: new RegExp(`^${question.title} ?, solved`) })).toBeVisible();
   await page.screenshot({ path: "tests/e2e/.shots/practice-list.png" });
+
+  // The same solve is on today's square of the profile.
+  await page.getByRole("link", { name: "Profile" }).click();
+  await expect(page.getByTestId("heat-day").getByRole("link", { name: question.title, exact: true })).toBeVisible();
+  await expect(page.locator(`[data-day="${localDay()}"]`)).not.toHaveAttribute("data-count", "0");
+  await page.screenshot({ path: "tests/e2e/.shots/profile-candidate.png", fullPage: true });
+  await page.goBack();
+  await page.getByRole("searchbox").fill("two sum");
   await page.getByRole("button", { name: "Hide solved" }).click();
   await expect(page.getByRole("link", { name: new RegExp(`^${question.title} ?, solved`) })).toBeHidden();
 

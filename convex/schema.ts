@@ -1,6 +1,15 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+export const aboutFields = v.object({
+  headline: v.optional(v.string()),
+  location: v.optional(v.string()),
+  bio: v.optional(v.string()),
+  linkedin: v.optional(v.string()),
+  github: v.optional(v.string()),
+  website: v.optional(v.string()),
+});
+
 // Fields added after the first release are optional so older records stay valid.
 export default defineSchema({
   users: defineTable({
@@ -12,6 +21,8 @@ export default defineSchema({
     // Unset until the person picks a role on the welcome page. Once set, the role is locked.
     roleChosenAt: v.optional(v.number()),
     clerkId: v.string(),
+    // What the person writes about themselves. Only they are shown it.
+    about: v.optional(aboutFields),
   })
     .index("by_clerk_id", ["clerkId"])
     .index("by_email", ["email"]),
@@ -170,5 +181,7 @@ export default defineSchema({
   practiceDays: defineTable({
     userId: v.string(),
     day: v.string(),
+    // Which questions passed that day. Missing on days from before this was kept.
+    questionIds: v.optional(v.array(v.string())),
   }).index("by_user_day", ["userId", "day"]),
 });
