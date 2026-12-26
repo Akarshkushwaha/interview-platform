@@ -4,6 +4,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "top-k-frequent",
     title: "Most Common Numbers",
+    aka: "Top K Frequent Elements",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -27,6 +28,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "kth-largest",
     title: "K-th Largest Number",
+    aka: "Kth Largest Element",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -50,6 +52,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "closest-points",
     title: "Points Closest to the Centre",
+    aka: "K Closest Points to Origin",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -78,6 +81,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "last-robot",
     title: "Last Robot Standing",
+    aka: "Last Stone Weight",
     difficulty: "Easy",
     minutes: 15,
     description:
@@ -105,6 +109,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "running-median",
     title: "Running Median",
+    aka: "Median from Data Stream",
     difficulty: "Hard",
     minutes: 35,
     description:
@@ -132,6 +137,7 @@ export const HEAPS = questionsOn("Heaps", [
   {
     id: "task-cooldown",
     title: "Jobs With a Rest Time",
+    aka: "Task Scheduler",
     difficulty: "Medium",
     minutes: 30,
     description:
@@ -154,6 +160,310 @@ export const HEAPS = questionsOn("Heaps", [
       { args: [["C"], 5], expected: 1 },
       { args: [["X", "X", "Y", "Y", "Z"], 3], expected: 6 },
       { args: [["A", "A", "A", "B", "B", "C", "C", "D", "D"], 1], expected: 9 },
+    ],
+  },
+  {
+    id: "min-heap-steps",
+    title: "Build a Min Heap",
+    aka: "Implement Min Heap, Priority Queue",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      'A min heap holds numbers and always knows the smallest one. Build one yourself, without a ready-made heap or priority queue.\n\nYou get a list of `steps` to run in order, starting with an empty heap:\n\n- `["add", x]` puts the number `x` in the heap. The same number can be in it more than once.\n- `["min"]` reads the smallest number and leaves it there.\n- `["remove"]` takes out the smallest number and reads it. If it is there more than once, only one copy goes.\n- `["size"]` reads how many numbers are in the heap.\n\nReturn the results of all `min`, `remove` and `size` steps, in order. If there are none, return an empty array.\n\n`add` and `remove` should take O(log n) time, and `min` should take O(1).',
+    examples: [
+      {
+        input: 'steps = [["add",5],["add",2],["min"],["remove"],["min"],["size"]]',
+        output: "[2,2,5,1]",
+        explanation: "2 is read, then read again as it is taken out. That leaves only 5.",
+      },
+      { input: 'steps = [["add",4],["add",4],["remove"],["size"]]', output: "[4,1]", explanation: "Only one of the two 4s was taken out." },
+    ],
+    constraints: ["1 ≤ steps.length ≤ 10⁵", "-10⁹ ≤ x ≤ 10⁹", "min and remove are never used on an empty heap."],
+    name: "runMinHeap",
+    params: [["steps", "(string | number)[][]", "Object[][]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [[["add", 5], ["add", 2], ["min"], ["remove"], ["min"], ["size"]]], expected: [2, 2, 5, 1] },
+      { args: [[["add", 4], ["add", 4], ["remove"], ["size"]]], expected: [4, 1] },
+      { args: [[["size"]]], expected: [0] },
+      { args: [[["add", 3]]], expected: [] },
+      {
+        args: [[["add", -1], ["add", -7], ["add", 10], ["remove"], ["add", -3], ["remove"], ["remove"], ["min"], ["size"]]],
+        expected: [-7, -3, -1, 10, 1],
+      },
+      { args: [[["add", 9], ["remove"], ["add", 6], ["min"]]], expected: [9, 6] },
+    ],
+  },
+  {
+    id: "is-min-heap",
+    title: "Is This Array a Min Heap?",
+    aka: "Check if Array Represents a Heap",
+    difficulty: "Easy",
+    minutes: 10,
+    description:
+      "A binary heap can be stored in an array. The first item, at index `0`, is the top. The children of the item at index `i` are at indexes `2 * i + 1` and `2 * i + 2`, if those indexes are inside the array.\n\nThe array is a min heap if no item is larger than any of its children. Equal values are fine.\n\nReturn `true` if `nums` is a min heap, and `false` if it is not.",
+    examples: [
+      { input: "nums = [2,5,3,9,6]", output: "true", explanation: "2 has children 5 and 3, and 5 has children 9 and 6." },
+      { input: "nums = [4,6,5,3]", output: "false", explanation: "3 is a child of 6, but it is smaller." },
+    ],
+    constraints: ["1 ≤ nums.length ≤ 10⁵", "-10⁹ ≤ nums[i] ≤ 10⁹"],
+    name: "isMinHeap",
+    params: [["nums", "number[]", "int[]"]],
+    returns: ["boolean", "boolean"],
+    tests: [
+      { args: [[2, 5, 3, 9, 6]], expected: true },
+      { args: [[4, 6, 5, 3]], expected: false },
+      { args: [[7]], expected: true },
+      { args: [[3, 3, 3]], expected: true },
+      { args: [[1, 2, 3, 4, 5, 2]], expected: false },
+      { args: [[1, 8, 2, 9, 10, 3]], expected: true },
+    ],
+  },
+  {
+    id: "min-heap-to-max-heap",
+    title: "Turn a Min Heap Into a Max Heap",
+    aka: "Convert Min Heap to Max Heap, Heapify",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "A binary heap is stored in an array. The children of the item at index `i` are at indexes `2 * i + 1` (left) and `2 * i + 2` (right), if those indexes are inside the array. In a min heap, no item is larger than its children. In a max heap, no item is smaller than its children.\n\n`heap` is a min heap. Turn it into a max heap and return the array. Many orders make a max heap, so use exactly this method:\n\n1. Go through the items that have at least one child, from the one with the highest index down to index `0`.\n2. Let each of these items sink: while one of its children is larger than the item, swap the item with its larger child and carry on from the new place. If the two children are equal, swap with the left one.\n\nThis takes O(n) time in total.",
+    examples: [
+      {
+        input: "heap = [2,5,3,9,6]",
+        output: "[9,6,3,5,2]",
+        explanation: "First 5 at index 1 swaps with 9, which gives [2,9,3,5,6]. Then 2 at index 0 swaps with 9, and then with 6.",
+      },
+      { input: "heap = [1,4]", output: "[4,1]" },
+    ],
+    constraints: ["1 ≤ heap.length ≤ 10⁵", "-10⁹ ≤ heap[i] ≤ 10⁹", "The array is a min heap."],
+    name: "toMaxHeap",
+    params: [["heap", "number[]", "int[]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [[2, 5, 3, 9, 6]], expected: [9, 6, 3, 5, 2] },
+      { args: [[1, 4]], expected: [4, 1] },
+      { args: [[7]], expected: [7] },
+      { args: [[1, 4, 4]], expected: [4, 1, 4] },
+      { args: [[1, 2, 3, 4, 5, 6, 7]], expected: [7, 5, 6, 4, 2, 1, 3] },
+    ],
+  },
+  {
+    id: "kth-smallest-number",
+    title: "K-th Smallest Number",
+    aka: "Kth Smallest Element in an Array",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "Given an array `nums` and a number `k`, return the number that would be in place `k` if the array were sorted from smallest to largest. Places start at `1`, so `k = 1` means the smallest number.\n\nEqual numbers each take their own place.\n\nTry to keep only `k` numbers in memory at a time, instead of sorting everything.",
+    examples: [
+      { input: "nums = [14,3,8,21,5], k = 3", output: "8", explanation: "Sorted, the numbers are 3, 5, 8, 14, 21." },
+      { input: "nums = [6,2,2], k = 2", output: "2", explanation: "The two 2s take places 1 and 2." },
+    ],
+    constraints: ["1 ≤ k ≤ nums.length ≤ 10⁵", "-10⁹ ≤ nums[i] ≤ 10⁹"],
+    name: "kthSmallestNumber",
+    params: [["nums", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[14, 3, 8, 21, 5], 3], expected: 8 },
+      { args: [[6, 2, 2], 2], expected: 2 },
+      { args: [[9], 1], expected: 9 },
+      { args: [[-4, 0, -9, 7], 1], expected: -9 },
+      { args: [[5, 1, 5, 3, 3], 4], expected: 5 },
+      { args: [[10, 9, 100], 3], expected: 100 },
+    ],
+  },
+  {
+    id: "merge-many-arrays",
+    title: "Merge Many Sorted Arrays",
+    aka: "Merge K Sorted Arrays",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "Each array in `arrays` is sorted from smallest to largest. Merge them into one sorted array and return it. Keep every number, including repeats. Some of the arrays can be empty.\n\nWith n numbers in k arrays, aim for O(n log k) time.",
+    examples: [
+      { input: "arrays = [[2,9],[1,4,11],[3]]", output: "[1,2,3,4,9,11]" },
+      { input: "arrays = [[5,5],[],[5]]", output: "[5,5,5]" },
+    ],
+    constraints: ["1 ≤ arrays.length ≤ 1000", "0 ≤ numbers in total ≤ 10⁵", "-10⁹ ≤ each number ≤ 10⁹"],
+    name: "mergeArrays",
+    params: [["arrays", "number[][]", "int[][]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [[[2, 9], [1, 4, 11], [3]]], expected: [1, 2, 3, 4, 9, 11] },
+      { args: [[[5, 5], [], [5]]], expected: [5, 5, 5] },
+      { args: [[[]]], expected: [] },
+      { args: [[[7, 10]]], expected: [7, 10] },
+      { args: [[[-3, 0], [-8, 12], [-3, 100]]], expected: [-8, -3, -3, 0, 12, 100] },
+    ],
+  },
+  {
+    id: "replace-with-rank",
+    title: "Replace Each Number With Its Rank",
+    aka: "Rank Transform of an Array",
+    difficulty: "Easy",
+    minutes: 15,
+    description:
+      "Given an array `nums`, return a new array of the same length in which every number is replaced by its rank.\n\nThe smallest number has rank `1`, the next larger number has rank `2`, and so on. Equal numbers share the same rank, and no rank is skipped after them.\n\nIf `nums` is empty, return an empty array.",
+    examples: [
+      { input: "nums = [35,10,20,10]", output: "[3,1,2,1]", explanation: "Both 10s have rank 1, 20 has rank 2 and 35 has rank 3." },
+      { input: "nums = [-2,-9,0]", output: "[2,1,3]" },
+    ],
+    constraints: ["0 ≤ nums.length ≤ 10⁵", "-10⁹ ≤ nums[i] ≤ 10⁹"],
+    name: "replaceWithRank",
+    params: [["nums", "number[]", "int[]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [[35, 10, 20, 10]], expected: [3, 1, 2, 1] },
+      { args: [[-2, -9, 0]], expected: [2, 1, 3] },
+      { args: [[]], expected: [] },
+      { args: [[5, 5]], expected: [1, 1] },
+      { args: [[100, 7, 100, 50, 7]], expected: [3, 1, 3, 2, 1] },
+    ],
+  },
+  {
+    id: "groups-in-a-row",
+    title: "Split Cards Into Runs",
+    aka: "Hand of Straights, Divide Array in Sets of K Consecutive Numbers",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "You have a set of cards with numbers on them, given in the array `cards`. You want to put every card into a group of exactly `size` cards, where the numbers in each group follow each other with no gaps, like `7, 8, 9`.\n\nEvery card must be used exactly once. Return `true` if this is possible and `false` if it is not.",
+    examples: [
+      { input: "cards = [4,2,3,7,5,6], size = 3", output: "true", explanation: "The groups are 2, 3, 4 and 5, 6, 7." },
+      { input: "cards = [1,2,3,4], size = 3", output: "false", explanation: "4 cards cannot be split into groups of 3." },
+    ],
+    constraints: ["1 ≤ size ≤ cards.length ≤ 10⁴", "0 ≤ cards[i] ≤ 10⁹"],
+    name: "canSplitIntoRuns",
+    params: [["cards", "number[]", "int[]"], ["size", "number", "int"]],
+    returns: ["boolean", "boolean"],
+    tests: [
+      { args: [[4, 2, 3, 7, 5, 6], 3], expected: true },
+      { args: [[1, 2, 3, 4], 3], expected: false },
+      { args: [[5, 5], 1], expected: true },
+      { args: [[3, 4, 4, 5, 5, 6], 3], expected: true },
+      { args: [[1, 2, 3, 5, 6, 8], 3], expected: false },
+      { args: [[2, 2, 3, 3], 4], expected: false },
+    ],
+  },
+  {
+    id: "small-social-feed",
+    title: "A Small Social Feed",
+    aka: "Design Twitter",
+    difficulty: "Medium",
+    minutes: 35,
+    description:
+      'Build the feed of a small social network. Users and posts are both identified by numbers. You get a number `limit` and a list of `steps` to run in order. At the start there are no posts and nobody follows anybody.\n\n- `["post", user, id]` means that `user` publishes the post `id`.\n- `["follow", a, b]` means that user `a` starts to follow user `b`. If `a` already follows `b`, nothing changes.\n- `["unfollow", a, b]` means that user `a` stops following user `b`. If `a` does not follow `b`, nothing changes.\n- `["feed", user]` reads the feed of `user`. It has the posts of that user and of everyone the user follows at that moment, including posts from before they followed. Give the post ids from newest to oldest, and at most `limit` of them.\n\nReturn a list with the result of every `feed` step, in order. A feed with no posts is an empty list.',
+    examples: [
+      {
+        input: 'limit = 2, steps = [["post",1,50],["post",2,70],["follow",1,2],["feed",1],["unfollow",1,2],["feed",1]]',
+        output: "[[70,50],[50]]",
+        explanation: "While user 1 follows user 2, both posts are in the feed. After that, only the user's own post is left.",
+      },
+      {
+        input: 'limit = 2, steps = [["post",3,9],["post",3,4],["post",3,6],["feed",3],["feed",8]]',
+        output: "[[6,4],[]]",
+        explanation: "Post 9 is the oldest, so it does not fit. User 8 has no posts and follows nobody.",
+      },
+    ],
+    constraints: ["1 ≤ limit ≤ 10", "1 ≤ steps.length ≤ 10⁴", "All post ids are different.", "Nobody follows or unfollows themselves."],
+    name: "runFeed",
+    params: [["limit", "number", "int"], ["steps", "(string | number)[][]", "Object[][]"]],
+    returns: ["number[][]", "List<List<Integer>>"],
+    tests: [
+      {
+        args: [2, [["post", 1, 50], ["post", 2, 70], ["follow", 1, 2], ["feed", 1], ["unfollow", 1, 2], ["feed", 1]]],
+        expected: [[70, 50], [50]],
+      },
+      { args: [2, [["post", 3, 9], ["post", 3, 4], ["post", 3, 6], ["feed", 3], ["feed", 8]]], expected: [[6, 4], []] },
+      { args: [3, [["follow", 1, 2], ["follow", 1, 2], ["post", 2, 5], ["unfollow", 1, 2], ["feed", 1]]], expected: [[]] },
+      { args: [5, [["follow", 1, 2], ["post", 1, 11], ["post", 2, 12], ["feed", 2], ["feed", 1]]], expected: [[12], [12, 11]] },
+      { args: [1, [["unfollow", 4, 5], ["post", 4, 30], ["feed", 4], ["feed", 5]]], expected: [[30], []] },
+      {
+        args: [
+          3,
+          [
+            ["post", 1, 20], ["post", 2, 90], ["post", 3, 10], ["post", 2, 40], ["post", 1, 70],
+            ["follow", 1, 2], ["follow", 1, 3], ["feed", 1], ["post", 3, 15], ["feed", 1],
+          ],
+        ],
+        expected: [[70, 40, 10], [15, 70, 40]],
+      },
+    ],
+  },
+  {
+    id: "join-the-ropes",
+    title: "Join All the Ropes",
+    aka: "Minimum Cost to Connect Ropes, Connect Sticks",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "`ropes[i]` is the length of rope `i`. You want to tie all the ropes together into one. Each time you join two ropes, you pay the sum of their lengths, and you get one rope with that length.\n\nReturn the smallest total cost of joining all the ropes. If there is only one rope, the cost is `0`.",
+    examples: [
+      { input: "ropes = [5,2,8,3]", output: "33", explanation: "Join 2 and 3 for 5, then 5 and 5 for 10, then 10 and 8 for 18. The total is 5 + 10 + 18 = 33." },
+      { input: "ropes = [7]", output: "0" },
+    ],
+    constraints: ["1 ≤ ropes.length ≤ 10⁴", "1 ≤ ropes[i] ≤ 10⁴"],
+    name: "joinRopes",
+    params: [["ropes", "number[]", "int[]"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[5, 2, 8, 3]], expected: 33 },
+      { args: [[7]], expected: 0 },
+      { args: [[1, 9]], expected: 10 },
+      { args: [[4, 4, 4, 4]], expected: 32 },
+      { args: [[6, 1, 3, 3, 2]], expected: 33 },
+    ],
+  },
+  {
+    id: "kth-largest-as-they-arrive",
+    title: "K-th Largest as Numbers Arrive",
+    aka: "Kth Largest Element in a Stream",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "You already have the numbers in `start`, in no special order. Then the numbers in `arrivals` come in one at a time, from left to right.\n\nAfter each arrival, find the `k`-th largest of all the numbers so far, including those in `start`. This is the number in place `k` when they are sorted from largest to smallest, so `k = 1` means the largest. Equal numbers each take their own place.\n\nReturn an array with the result after each arrival. There are always at least `k` numbers after the first arrival.\n\nAim for O(log k) time per arrival.",
+    examples: [
+      {
+        input: "k = 2, start = [8,3], arrivals = [5,10,1]",
+        output: "[5,8,8]",
+        explanation: "The two largest numbers are 8 and 5, then 10 and 8. The arrival of 1 changes nothing.",
+      },
+      { input: "k = 1, start = [], arrivals = [4,2,9]", output: "[4,4,9]" },
+    ],
+    constraints: ["1 ≤ k ≤ 10⁴", "k - 1 ≤ start.length ≤ 10⁴", "1 ≤ arrivals.length ≤ 10⁴", "-10⁴ ≤ each number ≤ 10⁴"],
+    name: "kthLargestAsTheyArrive",
+    params: [["k", "number", "int"], ["start", "number[]", "int[]"], ["arrivals", "number[]", "int[]"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [2, [8, 3], [5, 10, 1]], expected: [5, 8, 8] },
+      { args: [1, [], [4, 2, 9]], expected: [4, 4, 9] },
+      { args: [3, [6, 6], [6, 7]], expected: [6, 6] },
+      { args: [2, [-5], [-9, -1]], expected: [-9, -5] },
+      { args: [2, [1, 2, 3, 4], [0, 5]], expected: [3, 4] },
+    ],
+  },
+  {
+    id: "largest-pair-sums",
+    title: "Largest Sums From Two Arrays",
+    aka: "Maximum Sum Combinations, K Max Sum Combinations",
+    difficulty: "Hard",
+    minutes: 35,
+    description:
+      "To make a pair, take one number from the array `a` and one from the array `b`. Every choice of a place in `a` and a place in `b` is its own pair, even if the numbers are the same as in another pair.\n\nAdd up the two numbers in each pair. Return the `k` largest sums, from largest to smallest. A sum appears once for each pair that gives it.\n\nChecking every pair is too slow for long arrays. With arrays of length n, aim for O((n + k) log n) time.",
+    examples: [
+      { input: "a = [6,2], b = [5,1], k = 3", output: "[11,7,7]", explanation: "6 + 5 = 11, and both 6 + 1 and 2 + 5 are 7." },
+      { input: "a = [3], b = [4,9], k = 2", output: "[12,7]" },
+    ],
+    constraints: ["1 ≤ a.length, b.length ≤ 10⁴", "1 ≤ k ≤ 10⁴", "k ≤ a.length * b.length", "-10⁹ ≤ a[i], b[i] ≤ 10⁹"],
+    name: "largestPairSums",
+    params: [["a", "number[]", "int[]"], ["b", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number[]", "int[]"],
+    tests: [
+      { args: [[6, 2], [5, 1], 3], expected: [11, 7, 7] },
+      { args: [[3], [4, 9], 2], expected: [12, 7] },
+      { args: [[1, 1], [2], 2], expected: [3, 3] },
+      { args: [[-1, -6], [-2, -3], 4], expected: [-3, -4, -8, -9] },
+      { args: [[9, 4, 7], [8, 1, 3], 4], expected: [17, 15, 12, 12] },
     ],
   },
 ]);

@@ -12,6 +12,7 @@ export interface TestCase {
 
 export const TOPICS = [
   "Arrays and hashing",
+  "Strings",
   "Two pointers",
   "Sliding window",
   "Stacks",
@@ -23,6 +24,7 @@ export const TOPICS = [
   "Graphs and grids",
   "Dynamic programming",
   "Greedy and intervals",
+  "Bits and maths",
 ] as const;
 export type Topic = (typeof TOPICS)[number];
 
@@ -36,6 +38,8 @@ export type Kind = "json" | "list" | "lists" | "tree";
 export interface CodeQuestion {
   id: string;
   title: string;
+  /** The name this problem is widely known by, so that searching for it finds the question. */
+  aka?: string;
   topic: Topic;
   difficulty: "Easy" | "Medium" | "Hard";
   minutes: number;

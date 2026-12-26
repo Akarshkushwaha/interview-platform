@@ -1,3 +1,4 @@
+import { CODING_QUESTIONS, DESIGN_PROMPTS } from "../../src/constants";
 import { expect, type Page, test } from "@playwright/test";
 import { localParts, openAs, USERS } from "./users";
 
@@ -105,7 +106,7 @@ test("every control in the room", async ({ browser }) => {
   await test.step("question and language", async () => {
     await host.getByRole("button", { name: "Question", exact: true }).click();
     const chooser = host.getByRole("dialog", { name: "Choose a question" });
-    await expect(chooser.getByRole("status")).toHaveText("100 to choose from");
+    await expect(chooser.getByRole("status")).toHaveText(`${CODING_QUESTIONS.length} to choose from`);
     await chooser.getByRole("button", { name: "Hard", exact: true }).click();
     await expect(chooser.getByRole("listitem").filter({ hasText: "Easy" })).toHaveCount(0);
     await chooser.getByRole("button", { name: "All", exact: true }).click();
@@ -114,7 +115,8 @@ test("every control in the room", async ({ browser }) => {
     await expect(chooser).toHaveCount(0);
     await expect(candidate.getByRole("heading", { name: /Valid Paren/ })).toBeVisible();
     await host.getByRole("button", { name: "Question", exact: true }).click();
-    await chooser.getByRole("searchbox").fill("mirror");
+    // Its widely known name, which is not its title.
+    await chooser.getByRole("searchbox").fill("invert binary");
     await chooser.getByRole("searchbox").press("Enter");
     await expect(candidate.getByRole("heading", { name: "Mirror a Tree" })).toBeVisible();
     await pick(host, "Language", "Java");
@@ -183,7 +185,7 @@ test("every control in the room", async ({ browser }) => {
     await host.getByRole("tab", { name: "Design" }).click();
     await host.getByRole("button", { name: "Design prompt", exact: true }).click();
     const chooser = host.getByRole("dialog", { name: "Choose a design prompt" });
-    await expect(chooser.getByRole("status")).toHaveText("21 to choose from");
+    await expect(chooser.getByRole("status")).toHaveText(`${DESIGN_PROMPTS.length} to choose from`);
     await chooser.getByRole("searchbox").fill("payment");
     await chooser.getByRole("searchbox").press("Enter");
     await expect(candidate.getByText("A customer is never charged twice")).toBeVisible();

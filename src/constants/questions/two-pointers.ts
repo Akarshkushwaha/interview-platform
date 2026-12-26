@@ -93,6 +93,7 @@ export const TWO_POINTERS = questionsOn("Two pointers", [
   {
     id: "three-numbers-zero",
     title: "Three Numbers That Make Zero",
+    aka: "3Sum",
     difficulty: "Medium",
     minutes: 30,
     description:
@@ -121,6 +122,7 @@ export const TWO_POINTERS = questionsOn("Two pointers", [
   {
     id: "largest-tank",
     title: "Largest Tank Between Two Walls",
+    aka: "Container With Most Water",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -148,6 +150,7 @@ export const TWO_POINTERS = questionsOn("Two pointers", [
   {
     id: "move-zeros",
     title: "Move Zeros to the End",
+    aka: "Move Zeroes",
     difficulty: "Easy",
     minutes: 10,
     description:
@@ -172,6 +175,7 @@ export const TWO_POINTERS = questionsOn("Two pointers", [
   {
     id: "sort-parcels",
     title: "Sort Parcels by Size",
+    aka: "Sort Colors, Sort 0 1 2, Dutch National Flag",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -196,6 +200,7 @@ export const TWO_POINTERS = questionsOn("Two pointers", [
   {
     id: "palindrome-phrase",
     title: "Palindrome Phrase",
+    aka: "Valid Palindrome",
     difficulty: "Easy",
     minutes: 15,
     description:

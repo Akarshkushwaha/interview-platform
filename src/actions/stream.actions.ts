@@ -17,7 +17,9 @@ export async function streamToken(streamCallId: string) {
   const { userId, token } = await convexToken();
   const access = await fetchQuery(api.interviews.callAccess, { streamCallId }, { token });
   if (!access?.open) throw new Error("This call is closed.");
-  return streamClient().generateUserToken({ user_id: userId, validity_in_seconds: 60 * 60 });
+  // Dated a minute back: if our clock is even a second ahead, Stream refuses a token "from the future".
+  const iat = Math.floor(Date.now() / 1000) - 60;
+  return streamClient().generateUserToken({ user_id: userId, iat, validity_in_seconds: 60 * 60 });
 }
 
 /**

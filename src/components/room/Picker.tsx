@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export interface PickerItem {
   id: string;
   title: string;
+  aka?: string;
   topic: string;
   minutes: number;
   difficulty?: string;
@@ -39,7 +40,7 @@ export function Picker({
   const found = items.filter(
     (item) =>
       (!level || item.difficulty === level) &&
-      words.every((word) => `${item.title} ${item.topic}`.toLowerCase().includes(word))
+      words.every((word) => `${item.title} ${item.aka ?? ""} ${item.topic}`.toLowerCase().includes(word))
   );
   const topics = [...new Set(found.map((item) => item.topic))];
 

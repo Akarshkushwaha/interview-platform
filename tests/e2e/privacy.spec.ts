@@ -26,7 +26,7 @@ test("Stream itself refuses someone who is not a member of the call", async () =
     fetch(`https://video.stream-io-api.com/api/v2/video/call/interview/${path}?api_key=${key}`, {
       method,
       headers: {
-        Authorization: server.generateUserToken({ user_id: userId }),
+        Authorization: server.generateUserToken({ user_id: userId, iat: Math.floor(Date.now() / 1000) - 60 }),
         "stream-auth-type": "jwt",
         "Content-Type": "application/json",
       },

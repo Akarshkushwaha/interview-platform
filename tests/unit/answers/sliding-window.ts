@@ -60,4 +60,99 @@ export const answers: Answers = {
     }
     return false;
   },
+  "longest-lit-stretch": (lamps: number[], k: number) => {
+    let [start, broken, best] = [0, 0, 0];
+    for (let end = 0; end < lamps.length; end++) {
+      if (!lamps[end]) broken++;
+      while (broken > k) if (!lamps[start++]) broken--;
+      best = Math.max(best, end - start + 1);
+    }
+    return best;
+  },
+  "two-fruit-baskets": (trees: number[]) => {
+    const inside = new Map<number, number>();
+    let [start, best] = [0, 0];
+    for (let end = 0; end < trees.length; end++) {
+      inside.set(trees[end], (inside.get(trees[end]) ?? 0) + 1);
+      while (inside.size > 2) {
+        const left = inside.get(trees[start])! - 1;
+        if (left) inside.set(trees[start], left);
+        else inside.delete(trees[start]);
+        start++;
+      }
+      best = Math.max(best, end - start + 1);
+    }
+    return best;
+  },
+  "count-binary-runs-with-sum": (bits: number[], goal: number) => {
+    const atMost = (limit: number) => {
+      if (limit < 0) return 0;
+      let [start, ones, count] = [0, 0, 0];
+      for (let end = 0; end < bits.length; end++) {
+        ones += bits[end];
+        while (ones > limit) ones -= bits[start++];
+        count += end - start + 1;
+      }
+      return count;
+    };
+    return atMost(goal) - atMost(goal - 1);
+  },
+  "count-runs-with-k-odds": (nums: number[], k: number) => {
+    // seen[x] is how many starting points have x odd numbers before them.
+    const seen = [1];
+    let [odds, count] = [0, 0];
+    for (const n of nums) {
+      odds += n % 2;
+      count += seen[odds - k] ?? 0;
+      seen[odds] = (seen[odds] ?? 0) + 1;
+    }
+    return count;
+  },
+  "count-pieces-with-abc": (s: string) => {
+    const last: Record<string, number> = { a: -1, b: -1, c: -1 };
+    let count = 0;
+    for (let end = 0; end < s.length; end++) {
+      last[s[end]] = end;
+      count += Math.min(last.a, last.b, last.c) + 1;
+    }
+    return count;
+  },
+  "cards-from-the-ends": (cards: number[], k: number) => {
+    let sum = cards.slice(0, k).reduce((x, y) => x + y, 0);
+    let best = sum;
+    for (let i = 1; i <= k; i++) best = Math.max(best, (sum += cards[cards.length - i] - cards[k - i]));
+    return best;
+  },
+  "longest-piece-k-letters": (s: string, k: number) => {
+    const last = new Map<string, number>();
+    let [start, best] = [0, 0];
+    for (let end = 0; end < s.length; end++) {
+      last.set(s[end], end);
+      if (last.size > k) {
+        const [letter, at] = [...last].reduce((x, y) => (y[1] < x[1] ? y : x));
+        last.delete(letter);
+        start = at + 1;
+      }
+      best = Math.max(best, end - start + 1);
+    }
+    return best;
+  },
+  "count-runs-k-different": (nums: number[], k: number) => {
+    const atMost = (limit: number) => {
+      const inside = new Map<number, number>();
+      let [start, count] = [0, 0];
+      for (let end = 0; end < nums.length; end++) {
+        inside.set(nums[end], (inside.get(nums[end]) ?? 0) + 1);
+        while (inside.size > limit) {
+          const left = inside.get(nums[start])! - 1;
+          if (left) inside.set(nums[start], left);
+          else inside.delete(nums[start]);
+          start++;
+        }
+        count += end - start + 1;
+      }
+      return count;
+    };
+    return atMost(k) - atMost(k - 1);
+  },
 };

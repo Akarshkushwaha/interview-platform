@@ -4,6 +4,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "longest-substring",
     title: "Longest Substring Without Repeats",
+    aka: "Longest Substring Without Repeating Characters",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -27,6 +28,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "minimum-window",
     title: "Shortest Piece With All Letters",
+    aka: "Minimum Window Substring",
     difficulty: "Hard",
     minutes: 35,
     description:
@@ -49,6 +51,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "best-k-neighbours",
     title: "Best Total of K Neighbours",
+    aka: "Maximum Sum Subarray of Size K",
     difficulty: "Easy",
     minutes: 15,
     description:
@@ -72,6 +75,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "longest-run-with-changes",
     title: "Longest Run After K Changes",
+    aka: "Longest Repeating Character Replacement",
     difficulty: "Medium",
     minutes: 25,
     description:
@@ -95,6 +99,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "shortest-run-with-target",
     title: "Shortest Run That Reaches a Target",
+    aka: "Minimum Size Subarray Sum",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -118,6 +123,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "window-maximums",
     title: "Largest Number in Every Window",
+    aka: "Sliding Window Maximum",
     difficulty: "Hard",
     minutes: 35,
     description:
@@ -145,6 +151,7 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
   {
     id: "find-shuffled-word",
     title: "Find a Shuffled Word",
+    aka: "Permutation in String",
     difficulty: "Medium",
     minutes: 20,
     description:
@@ -163,6 +170,205 @@ export const SLIDING_WINDOW = questionsOn("Sliding window", [
       { args: ["go", "goo"], expected: false },
       { args: ["planet", "planet"], expected: true },
       { args: ["abcbdeeb", "bee"], expected: true },
+    ],
+  },
+  {
+    id: "longest-lit-stretch",
+    title: "Longest Lit Stretch After K Repairs",
+    aka: "Max Consecutive Ones III",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "Lamps stand in a row along a street. `lamps[i]` is `1` if lamp `i` works and `0` if it is broken. You can repair up to `k` broken lamps.\n\nReturn the largest number of working lamps in a row you can get.\n\nAim for O(n) time.",
+    examples: [
+      { input: "lamps = [1,0,1,1,0,0,1,1], k = 2", output: "6", explanation: "Repair the two broken lamps that are side by side. The last six lamps then all work." },
+      { input: "lamps = [0,0,0], k = 0", output: "0" },
+    ],
+    constraints: ["1 ≤ lamps.length ≤ 10⁵", "lamps[i] is 0 or 1.", "0 ≤ k ≤ lamps.length"],
+    name: "longestLit",
+    params: [["lamps", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[1, 0, 1, 1, 0, 0, 1, 1], 2], expected: 6 },
+      { args: [[0, 0, 0], 0], expected: 0 },
+      { args: [[1, 1], 1], expected: 2 },
+      { args: [[0, 0, 0, 0], 2], expected: 2 },
+      { args: [[1, 1, 0, 1, 0, 1, 1, 1], 1], expected: 5 },
+      { args: [[1, 1, 0, 1], 0], expected: 2 },
+    ],
+  },
+  {
+    id: "two-fruit-baskets",
+    title: "Two Baskets of Fruit",
+    aka: "Fruit Into Baskets",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "Fruit trees stand in a row, and `trees[i]` is the kind of fruit on tree `i`. You have two baskets. Each basket can hold any amount of fruit, but only of one kind.\n\nYou choose a tree to start at. From there you walk to the right and pick exactly one fruit from every tree, without skipping any. You stop when you reach a fruit that cannot go in either basket, or when the row ends.\n\nReturn the largest number of fruits you can pick.",
+    examples: [
+      { input: "trees = [4,1,1,3,3,1,4]", output: "5", explanation: "Start at the second tree and pick 1, 1, 3, 3, 1. The last 4 does not fit in a basket." },
+      { input: "trees = [5,6,7]", output: "2" },
+    ],
+    constraints: ["1 ≤ trees.length ≤ 10⁵", "0 ≤ trees[i] ≤ 10⁵"],
+    name: "mostFruitPicked",
+    params: [["trees", "number[]", "int[]"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[4, 1, 1, 3, 3, 1, 4]], expected: 5 },
+      { args: [[5, 6, 7]], expected: 2 },
+      { args: [[2]], expected: 1 },
+      { args: [[8, 8, 8]], expected: 3 },
+      { args: [[0, 2, 0, 0, 5, 5, 0, 5]], expected: 6 },
+      { args: [[3, 3, 2, 2, 9, 2]], expected: 4 },
+    ],
+  },
+  {
+    id: "count-binary-runs-with-sum",
+    title: "Count Runs With Exactly So Many Ones",
+    aka: "Binary Subarrays With Sum",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "A run is one or more neighbouring items in an array.\n\nThe array `bits` holds only `0` and `1`. Return how many runs contain exactly `goal` ones. Runs that start or end at different positions are counted separately.\n\nAim for O(n) time and O(1) extra memory.",
+    examples: [
+      { input: "bits = [1,0,1,1,0], goal = 2", output: "5", explanation: "The runs are [1,0,1], [0,1,1], [0,1,1,0], [1,1] and [1,1,0]." },
+      { input: "bits = [0,0,1,0], goal = 0", output: "4", explanation: "Each of the three zeros on its own, and the first two together." },
+    ],
+    constraints: ["1 ≤ bits.length ≤ 5 × 10⁴", "bits[i] is 0 or 1.", "0 ≤ goal ≤ bits.length"],
+    name: "countRunsOfOnes",
+    params: [["bits", "number[]", "int[]"], ["goal", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[1, 0, 1, 1, 0], 2], expected: 5 },
+      { args: [[0, 0, 1, 0], 0], expected: 4 },
+      { args: [[1, 1, 1], 0], expected: 0 },
+      { args: [[0, 1, 0], 2], expected: 0 },
+      { args: [[0, 1, 0, 0], 1], expected: 6 },
+      { args: [[1, 1, 1, 1], 4], expected: 1 },
+    ],
+  },
+  {
+    id: "count-runs-with-k-odds",
+    title: "Count Runs With K Odd Numbers",
+    aka: "Count Number of Nice Subarrays",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "A run is one or more neighbouring numbers in an array.\n\nGiven an array `nums` and a number `k`, return how many runs contain exactly `k` odd numbers. They can contain any amount of even numbers. Runs that start or end at different positions are counted separately.\n\nAim for O(n) time.",
+    examples: [
+      { input: "nums = [3,4,5,2,7], k = 2", output: "4", explanation: "The runs are [3,4,5], [3,4,5,2], [4,5,2,7] and [5,2,7]." },
+      { input: "nums = [2,6], k = 1", output: "0" },
+    ],
+    constraints: ["1 ≤ nums.length ≤ 5 × 10⁴", "1 ≤ nums[i] ≤ 10⁵", "1 ≤ k ≤ nums.length"],
+    name: "countOddRuns",
+    params: [["nums", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[3, 4, 5, 2, 7], 2], expected: 4 },
+      { args: [[2, 6], 1], expected: 0 },
+      { args: [[9, 1, 7], 3], expected: 1 },
+      { args: [[8, 3, 8], 1], expected: 4 },
+      { args: [[5, 3, 8, 8, 1], 1], expected: 7 },
+      { args: [[4, 4, 1, 6, 3, 2, 2], 2], expected: 9 },
+    ],
+  },
+  {
+    id: "count-pieces-with-abc",
+    title: "Count Pieces With A, B and C",
+    aka: "Number of Substrings Containing All Three Characters",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "The string `s` uses only the letters `a`, `b` and `c`. A piece is one or more neighbouring letters of `s`.\n\nReturn how many pieces contain each of the three letters at least once. Pieces that start or end at different positions are counted separately, even if they look the same.\n\nAim for O(n) time.",
+    examples: [
+      { input: 's = "acbba"', output: "4", explanation: 'The pieces are "acb", "acbb", "acbba" and "cbba".' },
+      { input: 's = "abba"', output: "0", explanation: "There is no c." },
+    ],
+    constraints: ["1 ≤ s.length ≤ 5 × 10⁴", "s uses only the letters a, b and c."],
+    name: "countFullPieces",
+    params: [["s", "string", "String"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: ["acbba"], expected: 4 },
+      { args: ["abba"], expected: 0 },
+      { args: ["cab"], expected: 1 },
+      { args: ["b"], expected: 0 },
+      { args: ["aaabbc"], expected: 3 },
+      { args: ["cbacbb"], expected: 9 },
+    ],
+  },
+  {
+    id: "cards-from-the-ends",
+    title: "Cards From Both Ends",
+    aka: "Maximum Points You Can Obtain from Cards",
+    difficulty: "Medium",
+    minutes: 20,
+    description:
+      "Cards lie in a row, and `cards[i]` is the number of points on card `i`. You take exactly `k` cards, one at a time. Each time, you must take either the first or the last card still in the row.\n\nReturn the largest total number of points you can get.",
+    examples: [
+      { input: "cards = [8,1,1,3,2,6], k = 3", output: "16", explanation: "Take 8 from the left, then 6 and 2 from the right." },
+      { input: "cards = [4,9], k = 2", output: "13", explanation: "You take every card." },
+    ],
+    constraints: ["1 ≤ cards.length ≤ 10⁵", "1 ≤ cards[i] ≤ 10⁴", "1 ≤ k ≤ cards.length"],
+    name: "mostPoints",
+    params: [["cards", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[8, 1, 1, 3, 2, 6], 3], expected: 16 },
+      { args: [[4, 9], 2], expected: 13 },
+      { args: [[1, 50, 1], 1], expected: 1 },
+      { args: [[3, 1, 90, 5, 4], 3], expected: 99 },
+      { args: [[2, 70, 1, 1, 9, 8], 2], expected: 72 },
+      { args: [[7], 1], expected: 7 },
+    ],
+  },
+  {
+    id: "longest-piece-k-letters",
+    title: "Longest Piece With K Different Letters",
+    aka: "Longest Substring with At Most K Distinct Characters",
+    difficulty: "Medium",
+    minutes: 25,
+    description:
+      "A piece is one or more neighbouring letters of a string.\n\nGiven a string `s` and a number `k`, return the length of the longest piece that uses at most `k` different letters. Each of those letters can appear any number of times.\n\nAim for O(n) time.",
+    examples: [
+      { input: 's = "pepperoni", k = 2', output: "5", explanation: 'The piece "peppe" uses only p and e.' },
+      { input: 's = "wow", k = 5', output: "3", explanation: "The whole string uses only two letters." },
+    ],
+    constraints: ["1 ≤ s.length ≤ 10⁵", "1 ≤ k ≤ 26", "Lowercase English letters only"],
+    name: "longestPiece",
+    params: [["s", "string", "String"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: ["pepperoni", 2], expected: 5 },
+      { args: ["wow", 5], expected: 3 },
+      { args: ["xyz", 1], expected: 1 },
+      { args: ["committee", 3], expected: 5 },
+      { args: ["abaccddcc", 2], expected: 6 },
+      { args: ["g", 1], expected: 1 },
+    ],
+  },
+  {
+    id: "count-runs-k-different",
+    title: "Count Runs With K Different Numbers",
+    aka: "Subarrays with K Different Integers",
+    difficulty: "Hard",
+    minutes: 35,
+    description:
+      "A run is one or more neighbouring numbers in an array.\n\nGiven an array `nums` and a number `k`, return how many runs contain exactly `k` different numbers. Repeats of a number inside a run count as one. Runs that start or end at different positions are counted separately, even if they hold the same numbers.\n\nAim for O(n) time.",
+    examples: [
+      { input: "nums = [6,6,4,6], k = 2", output: "5", explanation: "The runs are [6,6,4], [6,6,4,6], [6,4], [6,4,6] and [4,6]." },
+      { input: "nums = [3,3], k = 2", output: "0" },
+    ],
+    constraints: ["1 ≤ nums.length ≤ 2 × 10⁴", "1 ≤ nums[i] ≤ 10⁵", "1 ≤ k ≤ nums.length"],
+    name: "countVariedRuns",
+    params: [["nums", "number[]", "int[]"], ["k", "number", "int"]],
+    returns: ["number", "int"],
+    tests: [
+      { args: [[6, 6, 4, 6], 2], expected: 5 },
+      { args: [[3, 3], 2], expected: 0 },
+      { args: [[1, 1, 1], 1], expected: 6 },
+      { args: [[4, 2, 3, 1], 4], expected: 1 },
+      { args: [[2, 1, 3, 1, 4, 4], 3], expected: 6 },
     ],
   },
 ]);

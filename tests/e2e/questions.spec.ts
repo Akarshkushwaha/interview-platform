@@ -4,6 +4,7 @@ import { CODING_QUESTIONS } from "../../src/constants";
 import { answers as arrays } from "../unit/answers/arrays";
 import { answers as backtracking } from "../unit/answers/backtracking";
 import { answers as binarySearch } from "../unit/answers/binary-search";
+import { answers as bits } from "../unit/answers/bits";
 import { answers as dynamicProgramming } from "../unit/answers/dynamic-programming";
 import { answers as graphs } from "../unit/answers/graphs";
 import { answers as greedy } from "../unit/answers/greedy";
@@ -11,6 +12,7 @@ import { answers as heaps } from "../unit/answers/heaps";
 import { answers as linkedLists } from "../unit/answers/linked-lists";
 import { answers as slidingWindow } from "../unit/answers/sliding-window";
 import { answers as stacks } from "../unit/answers/stacks";
+import { answers as strings } from "../unit/answers/strings";
 import { answers as trees } from "../unit/answers/trees";
 import { answers as twoPointers } from "../unit/answers/two-pointers";
 import type { SandboxJob } from "../../src/lib/runner/types";
@@ -18,6 +20,7 @@ import type { SandboxJob } from "../../src/lib/runner/types";
 const ANSWERS = {
   ...arrays, ...twoPointers, ...slidingWindow, ...stacks, ...binarySearch, ...linkedLists,
   ...trees, ...heaps, ...backtracking, ...graphs, ...dynamicProgramming, ...greedy,
+  ...strings, ...bits,
 };
 
 // Python builds and reads nodes with its own code, so each form is tried once in Python too.
@@ -47,13 +50,15 @@ const NODES = {
   tree: [[], [1, 2, 3, null, 4, 5], [1, null, 2, 3]],
 };
 
-test("every question can be solved in the real sandbox", async ({ page }) => {
+// Split up so that the parts run side by side.
+const PARTS = 3;
+for (let part = 0; part < PARTS; part++) test(`every question can be solved in the real sandbox, part ${part + 1}`, async ({ page }) => {
   test.setTimeout(180_000);
   const job = (q: (typeof CODING_QUESTIONS)[number], code: string): SandboxJob => ({
     id: q.id, language: "javascript", code, entry: q.entry.js, tests: q.tests, kinds: q.kinds,
     returnKind: q.returnKind, compare: q.compare ?? "return", unordered: q.unordered ?? false, timeoutMs: 5000,
   });
-  const jobs: SandboxJob[] = CODING_QUESTIONS.flatMap((q) => [
+  const jobs: SandboxJob[] = CODING_QUESTIONS.filter((_, i) => i % PARTS === part).flatMap((q) => [
     job(q, `const ${q.entry.js} = ${ANSWERS[q.id].toString()};`),
     { ...job(q, q.starterCode.javascript), id: `${q.id} untouched` },
     {
@@ -61,12 +66,12 @@ test("every question can be solved in the real sandbox", async ({ page }) => {
       id: `${q.id} typescript untouched`,
     },
   ]);
-  for (const [id, code] of Object.entries(PYTHON_ANSWERS)) {
+  if (part === 0) for (const [id, code] of Object.entries(PYTHON_ANSWERS)) {
     const q = CODING_QUESTIONS.find((x) => x.id === id)!;
     const starter = q.starterCode.python.slice(0, q.starterCode.python.indexOf(`def ${q.entry.python}`));
     jobs.push({ ...job(q, starter + code), id: `${id} python`, language: "python", entry: q.entry.python, timeoutMs: 10_000 });
   }
-  for (const kind of ["list", "lists", "tree"] as const) {
+  if (part === 0) for (const kind of ["list", "lists", "tree"] as const) {
     jobs.push({
       id: `python ${kind}`, language: "python", code: SAME, entry: "solve", kinds: [kind], returnKind: kind,
       tests: NODES[kind].map((value) => ({ args: [value], expected: value })),

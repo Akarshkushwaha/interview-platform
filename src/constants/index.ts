@@ -4,6 +4,7 @@ import { LANGUAGE_IDS, type CodeQuestion, type LanguageId } from "./question";
 import { ARRAYS } from "./questions/arrays";
 import { BACKTRACKING } from "./questions/backtracking";
 import { BINARY_SEARCH } from "./questions/binary-search";
+import { BITS } from "./questions/bits";
 import { DYNAMIC_PROGRAMMING } from "./questions/dynamic-programming";
 import { GRAPHS } from "./questions/graphs";
 import { GREEDY } from "./questions/greedy";
@@ -11,6 +12,7 @@ import { HEAPS } from "./questions/heaps";
 import { LINKED_LISTS } from "./questions/linked-lists";
 import { SLIDING_WINDOW } from "./questions/sliding-window";
 import { STACKS } from "./questions/stacks";
+import { STRINGS } from "./questions/strings";
 import { TREES } from "./questions/trees";
 import { TWO_POINTERS } from "./questions/two-pointers";
 
@@ -26,6 +28,7 @@ export const LANGUAGES: { id: LanguageId; name: string; runnable: boolean }[] = 
 
 export const CODING_QUESTIONS: CodeQuestion[] = [
   ...ARRAYS,
+  ...STRINGS,
   ...TWO_POINTERS,
   ...SLIDING_WINDOW,
   ...STACKS,
@@ -37,6 +40,7 @@ export const CODING_QUESTIONS: CodeQuestion[] = [
   ...GRAPHS,
   ...DYNAMIC_PROGRAMMING,
   ...GREEDY,
+  ...BITS,
 ];
 
 export interface DesignPrompt {
