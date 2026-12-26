@@ -13,6 +13,7 @@ import type * as comments from "../comments.js";
 import type * as http from "../http.js";
 import type * as interviews from "../interviews.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as practice from "../practice.js";
 import type * as rooms from "../rooms.js";
 import type * as users from "../users.js";
 import type * as workspace from "../workspace.js";
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   interviews: typeof interviews;
   "lib/auth": typeof lib_auth;
+  practice: typeof practice;
   rooms: typeof rooms;
   users: typeof users;
   workspace: typeof workspace;

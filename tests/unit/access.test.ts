@@ -1,6 +1,6 @@
 import { convexTest, type TestConvex } from "convex-test";
 import { Webhook } from "svix";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { api, internal } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
@@ -138,6 +138,7 @@ describe("outsiders", () => {
       "interviews.listMine", "interviews.getByCallId", "interviews.callAccess",
       "interviews.schedule", "interviews.startInstant", "interviews.acceptInvite",
       "assignments.listMine", "assignments.get", "assignments.create",
+      "practice.mine", "practice.record",
     ]) covered.add(name);
 
     const sources = import.meta.glob("../../convex/*.ts", { eager: true, query: "?raw", import: "default" });
@@ -825,5 +826,85 @@ describe("Clerk webhook", () => {
     expect((await user())!.emailVerified).toBe(true);
     expect((await send(body("verified", "user.deleted"))).status).toBe(200);
     expect(await user()).toBeNull();
+  });
+});
+
+describe("practice", () => {
+  const scope = { practice: true as const };
+  const name = "code:two-sum:python";
+  const day = () => new Date().toISOString().slice(0, 10);
+  const run = (over: object = {}) => ({ questionId: "two-sum", language: "python", solved: true, day: day(), ...over });
+
+  it("refuses signed-out callers", async () => {
+    await expect(t.query(api.practice.mine, {})).rejects.toThrow(/sign in/i);
+    await expect(t.mutation(api.practice.record, run())).rejects.toThrow(/sign in/i);
+    await expect(t.query(api.workspace.pullDoc, { scope, name })).rejects.toThrow(/sign in/i);
+    await expect(t.mutation(api.workspace.openDoc, { scope, name })).rejects.toThrow(/sign in/i);
+    await expect(t.mutation(api.workspace.pushDoc, { scope, name, update: textUpdate("x") })).rejects.toThrow(/sign in/i);
+    await expect(t.query(api.workspace.contents, { scope })).rejects.toThrow(/sign in/i);
+  });
+
+  it("keeps each person's progress and code to themselves", async () => {
+    await candidate.mutation(api.practice.record, run());
+    await candidate.mutation(api.workspace.openDoc, { scope, name });
+    await candidate.mutation(api.workspace.pushDoc, { scope, name, update: textUpdate("my secret attempt") });
+    expect(readDoc(await candidate.query(api.workspace.pullDoc, { scope, name }))).toContain("my secret attempt");
+
+    // The host interviews this candidate, and still sees nothing.
+    for (const other of [host, stranger]) {
+      expect(await other.query(api.practice.mine, {})).toEqual({ questions: [], days: [] });
+      expect(await other.query(api.workspace.pullDoc, { scope, name })).toBeNull();
+      expect((await other.query(api.workspace.contents, { scope })).docs).toEqual([]);
+      await other.mutation(api.workspace.openDoc, { scope, name });
+      expect(readDoc(await other.query(api.workspace.pullDoc, { scope, name }))).not.toContain("secret");
+    }
+  });
+
+  it("keeps a tick after a later failed run, and counts a day once", async () => {
+    await candidate.mutation(api.practice.record, run({ solved: false }));
+    let mine = await candidate.query(api.practice.mine, {});
+    expect(mine.questions).toMatchObject([{ id: "two-sum", solved: false }]);
+    expect(mine.days).toEqual([]);
+    await candidate.mutation(api.practice.record, run());
+    await candidate.mutation(api.practice.record, run());
+    await candidate.mutation(api.practice.record, run({ solved: false }));
+    mine = await candidate.query(api.practice.mine, {});
+    expect(mine.questions).toMatchObject([{ id: "two-sum", solved: true }]);
+    expect(mine.days).toEqual([day()]);
+  });
+
+  it("does not let old days be filled in", async () => {
+    await candidate.mutation(api.practice.record, run({ day: "2020-01-01" }));
+    expect((await candidate.query(api.practice.mine, {})).days).toEqual([day()]);
+  });
+
+  it("only takes real questions, runnable languages and code files", async () => {
+    await expect(candidate.mutation(api.practice.record, run({ questionId: "nope" }))).rejects.toThrow(/unknown/i);
+    await expect(candidate.mutation(api.practice.record, run({ language: "java" }))).rejects.toThrow(/cannot be run/i);
+    await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "code:nope:python" })).rejects.toThrow(/access/i);
+    await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "assignment:python" })).rejects.toThrow(/access/i);
+    await expect(candidate.query(api.workspace.pullBoard, { scope, board: "design:chat" })).rejects.toThrow(/access/i);
+    await expect(
+      candidate.mutation(api.workspace.pushBoard, { scope, board: "design:chat", elements: [] })
+    ).rejects.toThrow(/access/i);
+  });
+
+  it("is removed with the account, and nobody else's is", async () => {
+    vi.useFakeTimers();
+    for (const person of [candidate, stranger]) {
+      await person.mutation(api.practice.record, run());
+      await person.mutation(api.workspace.openDoc, { scope, name });
+      await person.mutation(api.workspace.pushDoc, { scope, name, update: textUpdate("x") });
+    }
+    await t.mutation(internal.users.deleteFromWebhook, { clerkId: "candidate" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+    const left = await t.run(async (ctx) => ({
+      practice: (await ctx.db.query("practice").collect()).map((r) => r.userId),
+      days: (await ctx.db.query("practiceDays").collect()).map((r) => r.userId),
+      docs: (await ctx.db.query("docs").collect()).map((r) => r.scope).filter((s) => s.startsWith("p:")),
+      updates: (await ctx.db.query("docUpdates").collect()).length,
+    }));
+    expect(left).toEqual({ practice: ["stranger"], days: ["stranger"], docs: ["p:stranger"], updates: 1 });
   });
 });

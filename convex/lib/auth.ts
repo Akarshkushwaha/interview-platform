@@ -72,15 +72,19 @@ export const isOpen = (interview: Doc<"interviews">) => interview.status === "up
 
 export const scopeArg = v.union(
   v.object({ interviewId: v.id("interviews") }),
-  v.object({ assignmentId: v.id("assignments") })
+  v.object({ assignmentId: v.id("assignments") }),
+  // Names nobody: practice is always the caller's own.
+  v.object({ practice: v.literal(true) })
 );
 export type Scope = Infer<typeof scopeArg>;
 
 export const interviewScope = (id: Id<"interviews">) => `i:${id}`;
 export const assignmentScope = (id: Id<"assignments">) => `a:${id}`;
+export const practiceScope = (clerkId: string) => `p:${clerkId}`;
 
 /** Checks access to shared documents and boards, and returns their storage scope. */
 export async function requireWorkspace(ctx: Ctx, scope: Scope, mode: "read" | "write") {
+  if ("practice" in scope) return practiceScope((await requireUser(ctx)).clerkId);
   if ("interviewId" in scope) {
     const { interview } = await requireParticipant(ctx, scope.interviewId);
     if (interview.status === "cancelled") throw denied();

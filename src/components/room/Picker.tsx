@@ -14,6 +14,7 @@ export interface PickerItem {
   topic: string;
   minutes: number;
   difficulty?: string;
+  done?: boolean;
 }
 
 const LEVELS = ["Easy", "Medium", "Hard"];
@@ -24,12 +25,15 @@ export function Picker({
   items,
   value,
   onPick,
+  note = "Everyone in the room sees the one you choose.",
 }: {
   /** What is being picked, e.g. "Question". */
   label: string;
   items: PickerItem[];
   value: string;
   onPick: (id: string) => void;
+  /** Read out to people using a screen reader. */
+  note?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -81,7 +85,7 @@ export function Picker({
       >
         <div className="space-y-3 border-b border-line p-5 pb-4">
           <DialogTitle>Choose a {label.toLowerCase()}</DialogTitle>
-          <DialogDescription className="sr-only">Everyone in the room sees the one you choose.</DialogDescription>
+          <DialogDescription className="sr-only">{note}</DialogDescription>
           <Input
             autoFocus
             type="search"
@@ -130,7 +134,10 @@ export function Picker({
                           item.id === value && "border-l-2 border-vermilion bg-secondary"
                         )}
                       >
-                        <span>{item.title}</span>
+                        <span>
+                          {item.title}
+                          {item.done && <span className="ml-3 text-sm font-semibold text-moss">Solved</span>}
+                        </span>
                         <span className="shrink-0 text-sm text-muted-foreground">
                           {item.difficulty ? `${item.difficulty}, ` : ""}
                           {item.minutes} min

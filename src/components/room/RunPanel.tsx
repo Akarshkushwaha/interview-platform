@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { allPassed } from "@/lib/runner/parse";
 import type { RunResult } from "@/lib/runner/types";
 
 const HEADLINE: Record<RunResult["status"], string> = {
@@ -8,17 +9,20 @@ const HEADLINE: Record<RunResult["status"], string> = {
   stopped: "Stopped",
 };
 
-export function RunPanel({ result, by }: { result: RunResult | null; by?: string }) {
+export function RunPanel({ result, by, alone }: { result: RunResult | null; by?: string; alone?: boolean }) {
   if (!result) {
-    return <p className="p-4 text-muted-foreground">Press Run to see output and test results. Everyone in the room sees them.</p>;
+    return (
+      <p className="p-4 text-muted-foreground">
+        Press Run to see output and test results.{!alone && " Everyone in the room sees them."}
+      </p>
+    );
   }
   const passed = result.tests.filter((t) => t.pass).length;
-  const allPassed = result.tests.length > 0 && passed === result.tests.length && result.status === "ok";
 
   return (
     <div className="space-y-4 p-4" data-testid="run-result" aria-live="polite">
       <p className="flex flex-wrap items-baseline gap-x-3">
-        <span className={cn("font-semibold", allPassed ? "text-moss" : result.status !== "ok" && "text-vermilion")}>
+        <span className={cn("font-semibold", allPassed(result) ? "text-moss" : result.status !== "ok" && "text-vermilion")}>
           {result.tests.length > 0 ? `${passed} of ${result.tests.length} tests pass` : HEADLINE[result.status]}
         </span>
         <span className="text-sm text-muted-foreground">

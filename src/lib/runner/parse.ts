@@ -20,6 +20,8 @@ export function checkResult(raw: unknown): RunResult | null {
   return sound ? { ...r, tests } : null;
 }
 
+export const allPassed = (r: RunResult) => r.status === "ok" && r.tests.length > 0 && r.tests.every((t) => t.pass);
+
 export function parseResult(raw: string | undefined): RunResult | null {
   if (!raw) return null;
   try {

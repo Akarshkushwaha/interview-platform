@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/home", label: "Home" },
   { href: "/schedule", label: "Schedule", interviewer: true },
   { href: "/dashboard", label: "Decisions", interviewer: true },
+  { href: "/practice", label: "Practice" },
   { href: "/assignments", label: "Assignments" },
   { href: "/recordings", label: "Recordings" },
 ];

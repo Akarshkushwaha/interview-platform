@@ -6,7 +6,7 @@ import { errorMessage } from "@/lib/utils";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 
-export type Scope = { interviewId: Id<"interviews"> } | { assignmentId: Id<"assignments"> };
+export type Scope = { interviewId: Id<"interviews"> } | { assignmentId: Id<"assignments"> } | { practice: true };
 
 const REMOTE = "remote";
 const FLUSH_MS = 120;

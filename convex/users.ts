@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { internalMutation, mutation, query, type MutationCtx } from "./_generated/server";
 import { fail, getUser, requireIdentity, requireUser } from "./lib/auth";
 
@@ -126,5 +127,6 @@ export const deleteFromWebhook = internalMutation({
   handler: async (ctx, { clerkId }) => {
     const user = await getUser(ctx, clerkId);
     if (user) await ctx.db.delete(user._id);
+    await ctx.scheduler.runAfter(0, internal.practice.forget, { clerkId });
   },
 });

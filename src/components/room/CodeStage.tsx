@@ -5,6 +5,7 @@ import { PlayIcon, SquareIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useRef, useState } from "react";
 import toast from "react-hot-toast";
+import { Confirm } from "@/components/shell/Confirm";
 import { Loading } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -36,6 +37,8 @@ const SAVE_LABEL: Record<SaveState, string> = {
 interface Props {
   interviewId?: Id<"interviews">;
   assignmentId?: Id<"assignments">;
+  /** Told about every finished run. The stage is somebody's own practice when this is set. */
+  onPractice?: (result: RunResult) => void;
   docName: string;
   language: LanguageId;
   onLanguage: (language: LanguageId) => void;
@@ -50,14 +53,17 @@ interface Props {
 }
 
 export function CodeStage(props: Props) {
-  const { interviewId, assignmentId, docName, language, onLanguage, editable, question, brief, toolbar } = props;
+  const { interviewId, assignmentId, onPractice, docName, language, onLanguage, editable, question, brief, toolbar } = props;
   const isMobile = useIsMobile();
-  const [pane, setPane] = useState<"brief" | "code" | "result">("code");
+  const [pane, setPane] = useState<"brief" | "code" | "result">(props.onPractice ? "brief" : "code");
   const [saveState, setSaveState] = useState<SaveState>("loading");
   const read = useRef<() => string>(() => "");
-  const onReader = useCallback((reader: () => string) => {
+  const write = useRef<(value: string) => void>(() => {});
+  const onReader = useCallback((reader: () => string, writer: (value: string) => void) => {
     read.current = reader;
+    write.current = writer;
   }, []);
+  const [restarting, setRestarting] = useState(false);
 
   const { run, stop, phase } = useRunner();
   const shareRun = useMutation(api.rooms.shareRun);
@@ -66,7 +72,7 @@ export function CodeStage(props: Props) {
   const result = interviewId ? parseResult(shared?.result) : local?.doc === docName ? local.result : null;
 
   const runnable = LANGUAGES.find((l) => l.id === language)?.runnable ?? false;
-  const scope = interviewId ? { interviewId } : { assignmentId: assignmentId! };
+  const scope = interviewId ? { interviewId } : assignmentId ? { assignmentId } : { practice: true as const };
 
   const onRun = async () => {
     setPane("result");
@@ -81,6 +87,7 @@ export function CodeStage(props: Props) {
       unordered: question?.unordered,
     });
     if (outcome.status === "stopped") return;
+    onPractice?.(outcome);
     if (!interviewId || !editable) return setLocal({ doc: docName, result: outcome });
     try {
       await shareRun({ interviewId, doc: docName, result: JSON.stringify(outcome) });
@@ -105,7 +112,7 @@ export function CodeStage(props: Props) {
   );
   const resultNode = (
     <div className="h-full overflow-y-auto bg-card">
-      <RunPanel result={result} by={interviewId ? shared?.by : undefined} />
+      <RunPanel result={result} by={interviewId ? shared?.by : undefined} alone={!interviewId} />
     </div>
   );
   const briefNode = <div className="h-full overflow-y-auto p-5">{brief}</div>;
@@ -136,6 +143,11 @@ export function CodeStage(props: Props) {
         )}
         <div className="ml-auto flex items-center gap-3">
           {!runnable && <span className="text-sm text-muted-foreground">Java can be edited here, but not run</span>}
+          {onPractice && question && (
+            <Button size="sm" variant="ghost" onClick={() => setRestarting(true)} disabled={saveState === "loading"}>
+              Start again
+            </Button>
+          )}
           {phase === "idle" ? (
             <Button size="sm" onClick={onRun} disabled={!runnable || saveState === "loading"}>
               <PlayIcon /> Run
@@ -147,6 +159,18 @@ export function CodeStage(props: Props) {
           )}
         </div>
       </div>
+
+      {onPractice && question && (
+        <Confirm
+          open={restarting}
+          onOpenChange={setRestarting}
+          title="Start this one again?"
+          body={`This replaces your ${LANGUAGES.find((l) => l.id === language)?.name} code with the starting code. Your progress stays.`}
+          action="Start again"
+          dismiss="Keep my code"
+          onConfirm={() => write.current(question.starterCode[language])}
+        />
+      )}
 
       {isMobile ? (
         <>

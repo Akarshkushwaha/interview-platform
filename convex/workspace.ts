@@ -33,6 +33,7 @@ export const openDoc = mutation({
     const scope = await requireWorkspace(ctx, args.scope, "read");
     const starter = starterFor(args.name);
     if (starter === null) throw denied();
+    if ("practice" in args.scope && !args.name.startsWith("code:")) throw denied();
     const existing = await ctx.db
       .query("docs")
       .withIndex("by_scope_name", (q) => q.eq("scope", scope).eq("name", args.name))
@@ -119,7 +120,7 @@ export const pullBoard = query({
   args: { scope: scopeArg, board: v.string() },
   handler: async (ctx, args) => {
     const scope = await requireWorkspace(ctx, args.scope, "read");
-    if (!isBoardName(args.board)) throw denied();
+    if ("practice" in args.scope || !isBoardName(args.board)) throw denied();
     const rows = await ctx.db
       .query("boardElements")
       .withIndex("by_board_element", (q) => q.eq("scope", scope).eq("board", args.board))
@@ -149,7 +150,7 @@ export const pushBoard = mutation({
   },
   handler: async (ctx, args) => {
     const scope = await requireWorkspace(ctx, args.scope, "write");
-    if (!isBoardName(args.board)) throw denied();
+    if ("practice" in args.scope || !isBoardName(args.board)) throw denied();
     if (args.elements.length > 400) fail("That is too many shapes at once.");
 
     let size = await ctx.db

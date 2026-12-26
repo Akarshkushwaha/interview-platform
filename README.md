@@ -23,6 +23,7 @@ One room for technical interviews. You and the candidate write code in the same 
 
 **Around it**
 
+- **Practice on your own.** Anyone signed in can pick a question and solve it without an interviewer. Your code is kept, solved questions get a tick, each topic has a progress bar, and solving something every day builds a streak. Nobody else can see any of it.
 - **Scheduling.** Book by email, reschedule, cancel, or start a room straight away. The interview appears for the candidate once they sign in with that address, or you can send them a single-use invite link.
 - **Take-home assignments.** Set a task with a deadline. The candidate works in the editor and board or links a repository. After they submit, you score it privately and book an interview that opens with a copy of their work.
 - **Review.** Afterwards, both people can reopen the final code and board. Interviewers can also add feedback and record a decision.
@@ -47,6 +48,8 @@ Every database function checks the signed-in user on the server. The rules are i
 | Private notes | No | Only their own | No |
 | Take-home work before it is submitted | Yes | No | No |
 | Take-home work after it is submitted | Yes | The person who set it, and interviewers in the follow-up | No |
+
+Practice code and progress are private to the person practising, whichever role they have. "Solved" is reported by their own browser, so it is a personal tick and not proof.
 
 - People choose interviewer or candidate once, when they sign up. It cannot be changed in the app afterwards.
 - Video calls use a members-only Stream call type. The server adds you to a call only if you are on that interview.
@@ -108,7 +111,7 @@ npx convex env set CLERK_WEBHOOK_SECRET <signing secret>
 ```bash
 npm test             # who can see and change what
 npm run typecheck
-npm run test:e2e     # real browsers: a full interview, an assignment, every page
+npm run test:e2e     # real browsers: a full interview, an assignment, practice, every page
 ```
 
 The browser tests need Google Chrome, `npx convex dev` running, and Clerk **development** keys. They create three test users in your Clerk instance and real calls in your Stream app. Stream limits how many requests you can make a minute, so avoid running them many times in a row.
@@ -146,6 +149,7 @@ Existing users are asked to choose their role the next time they sign in.
 | `src/components/room/` | The live room: editor, board, runner, video |
 | `src/components/landing/` | Front page and the 3D model |
 | `src/app/(app)/` | Signed-in pages |
+| `src/app/practice/`, `convex/practice.ts` | Solving a question alone, and the progress it records |
 | `src/constants/questions/` | Coding questions, one file per topic. Each needs a working answer in `tests/unit/answers/` |
 | `src/constants/index.ts` | Design prompts and assignment templates |
 | `public/sandbox/` | The isolated page that runs candidate code |

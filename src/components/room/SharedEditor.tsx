@@ -21,8 +21,8 @@ interface Props {
   me?: { id: string; name: string };
   peers?: Peer[];
   publish?: (doc: string | undefined, awareness?: Uint8Array) => void;
-  /** Hands the parent a way to read the current text. */
-  onReader?: (read: () => string) => void;
+  /** Hands the parent a way to read the current text, and to replace it. */
+  onReader?: (read: () => string, write: (value: string) => void) => void;
   onSaveState?: (state: SaveState) => void;
 }
 
@@ -39,7 +39,14 @@ export default function SharedEditor(props: Props) {
   const [awareness, setAwareness] = useState<Awareness | null>(null);
   const known = useRef(new Map<string, number[]>());
 
-  useEffect(() => onReader?.(() => text.toString()), [onReader, text]);
+  useEffect(() => {
+    const write = (value: string) =>
+      doc.transact(() => {
+        text.delete(0, text.length);
+        text.insert(0, value);
+      });
+    onReader?.(() => text.toString(), write);
+  }, [onReader, doc, text]);
   useEffect(() => onSaveState?.(saveState), [onSaveState, saveState]);
 
   useEffect(() => {
@@ -123,7 +130,7 @@ export default function SharedEditor(props: Props) {
       <style>{labels}</style>
       <Editor
         height="100%"
-        path={`${"interviewId" in scope ? scope.interviewId : scope.assignmentId}/${name}`}
+        path={`${Object.values(scope)[0]}/${name}`}
         language={language}
         theme={resolvedTheme === "light" ? "sheet-light" : "sheet-dark"}
         loading={<Loading label="Opening the editor" />}
@@ -141,7 +148,7 @@ export default function SharedEditor(props: Props) {
           wordWrap: "on",
           tabSize: language === "python" || language === "java" ? 4 : 2,
           fixedOverflowWidgets: true,
-          ariaLabel: "Shared code editor. Press Control M to let Tab move focus.",
+          ariaLabel: "Code editor. Press Control M to let Tab move focus.",
         }}
       />
     </div>

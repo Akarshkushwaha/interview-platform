@@ -77,7 +77,7 @@ export default defineSchema({
     timerRemainingMs: v.optional(v.number()),
   }).index("by_interview", ["interviewId"]),
 
-  // Shared text documents. `scope` is "i:<interviewId>" or "a:<assignmentId>".
+  // Shared text documents. `scope` is "i:<interviewId>", "a:<assignmentId>" or "p:<userId>".
   docs: defineTable({
     scope: v.string(),
     name: v.string(),
@@ -157,4 +157,18 @@ export default defineSchema({
     notes: v.string(),
     updatedAt: v.number(),
   }).index("by_assignment", ["assignmentId"]),
+
+  // Solving alone. One row per person and question they have run; only that person can read it.
+  practice: defineTable({
+    userId: v.string(),
+    questionId: v.string(),
+    ranAt: v.number(),
+    solvedAt: v.optional(v.number()),
+  }).index("by_user_question", ["userId", "questionId"]),
+
+  // Days, as "YYYY-MM-DD" where the person was, on which they solved something.
+  practiceDays: defineTable({
+    userId: v.string(),
+    day: v.string(),
+  }).index("by_user_day", ["userId", "day"]),
 });
