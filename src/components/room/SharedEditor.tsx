@@ -41,6 +41,8 @@ export default function SharedEditor(props: Props) {
   const { resolvedTheme } = useTheme();
   const [instance, setInstance] = useState<editor.IStandaloneCodeEditor | null>(null);
   const [awareness, setAwareness] = useState<Awareness | null>(null);
+  // Typing before the text is tied to the editor would be lost, so the editor stays shut until then.
+  const [bound, setBound] = useState(false);
   const known = useRef(new Map<string, number[]>());
 
   useEffect(() => {
@@ -122,16 +124,26 @@ export default function SharedEditor(props: Props) {
     const model = instance?.getModel();
     if (!instance || !model || !awareness || !ready) return;
     const binding = new MonacoBinding(text, model, new Set([instance]), awareness);
-    return () => binding.destroy();
-  }, [instance, awareness, ready, text]);
+    instance.updateOptions({ readOnly: !editable });
+    setBound(true);
+    return () => {
+      setBound(false);
+      binding.destroy();
+    };
+  }, [instance, awareness, ready, text, editable]);
 
   if (missing && !editable) {
     return <p className="p-6 text-muted-foreground">{placeholder ?? "Nothing was written here."}</p>;
   }
 
   return (
-    <div className="relative h-full" data-testid={label ? "question" : "editor"} data-ready={ready && !!instance}>
+    <div className="relative h-full" data-testid={label ? "question" : "editor"} data-ready={bound}>
       <style>{labels}</style>
+      {!bound && (
+        <div className="absolute inset-0 z-10 bg-background">
+          <Loading label="Opening the editor" />
+        </div>
+      )}
       <Editor
         height="100%"
         path={`${Object.values(scope)[0]}/${name}`}
@@ -140,7 +152,7 @@ export default function SharedEditor(props: Props) {
         loading={<Loading label="Opening the editor" />}
         onMount={setInstance}
         options={{
-          readOnly: !editable || !ready,
+          readOnly: !editable || !bound,
           minimap: { enabled: false },
           fontSize: 14,
           lineHeight: 1.65,
