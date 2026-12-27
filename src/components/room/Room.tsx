@@ -230,7 +230,7 @@ export function Room({ interview, withVideo }: { interview: Interview; withVideo
                   scope={scope}
                   prompt={prompt}
                   editable
-                  showProbes={host}
+                  probes={host ? "interviewer" : "none"}
                   question={prompt.id === OPEN_BOARD && <OwnQuestion interviewId={interviewId} id={OPEN_BOARD} host={host} bare />}
                   toolbar={
                     host && (

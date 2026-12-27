@@ -94,6 +94,21 @@ export const forget = internalMutation({
       await ctx.scheduler.runAfter(0, internal.practice.forget, { clerkId });
       return;
     }
+    // Drawings, for the same reason a few at a time.
+    const shapes = await ctx.db
+      .query("boardElements")
+      .withIndex("by_board_element", (q) => q.eq("scope", practiceScope(clerkId)))
+      .take(100);
+    if (shapes.length > 0) {
+      for (const shape of shapes) await ctx.db.delete(shape._id);
+      await ctx.scheduler.runAfter(0, internal.practice.forget, { clerkId });
+      return;
+    }
+    const sizes = await ctx.db
+      .query("boards")
+      .withIndex("by_scope_board", (q) => q.eq("scope", practiceScope(clerkId)))
+      .collect();
+    for (const size of sizes) await ctx.db.delete(size._id);
     const rows = await ctx.db
       .query("practice")
       .withIndex("by_user_question", (q) => q.eq("userId", clerkId))

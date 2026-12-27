@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CODING_QUESTIONS, DESIGN_PROMPTS, TOPICS, type Json, type Kind } from "../../src/constants";
+import { CODING_QUESTIONS, DESIGN_PROMPTS, OPEN_BOARD, TOPICS, type Json, type Kind } from "../../src/constants";
 import type { Answers } from "./answers/types";
 
 // A wrong "expected" value would tell a good candidate they failed, so every question needs an answer here.
@@ -77,4 +77,12 @@ describe("linked lists and trees in the sandbox", () => {
     node.next = node;
     expect(() => sandbox.flat(node, "list")).toThrow(/loops/);
   });
+});
+
+it("every design problem says what to build, how big, and how hard", () => {
+  for (const prompt of DESIGN_PROMPTS.filter((p) => p.id !== OPEN_BOARD)) {
+    expect(prompt.difficulty, prompt.id).toBeDefined();
+    expect(prompt.features.length, prompt.id).toBeGreaterThanOrEqual(3);
+    expect(prompt.requirements.length, prompt.id).toBeGreaterThanOrEqual(3);
+  }
 });

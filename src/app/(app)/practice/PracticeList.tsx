@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { PracticeKinds } from "./PracticeKinds";
 import { Empty, Loading, PageHeader } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,8 @@ export function PracticeList() {
       >
         Pick a question and solve it on your own. Your code and progress are only visible to you.
       </PageHeader>
+
+      <PracticeKinds />
 
       <Streak days={progress.days} solved={solved.size} />
 

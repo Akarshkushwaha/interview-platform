@@ -29,7 +29,7 @@ function starterSnapshot(starter: string) {
 /** The rules for one file, on top of the rules for the place it is in. */
 async function requireDoc(ctx: QueryCtx | MutationCtx, scope: Scope, name: string, mode: "read" | "write") {
   const place = await requireWorkspace(ctx, scope, mode);
-  if ("practice" in scope && !name.startsWith("code:")) throw denied();
+  if ("practice" in scope && !name.startsWith("code:") && !name.startsWith("notes:")) throw denied();
   if (name.startsWith("question:")) {
     // Questions exist only in interviews. The candidate reads them, and cannot reword them.
     if (!("interviewId" in scope)) throw denied();
@@ -37,6 +37,10 @@ async function requireDoc(ctx: QueryCtx | MutationCtx, scope: Scope, name: strin
   }
   return place;
 }
+
+/** Practice has a board for each design problem, and none for assignments. */
+const isBoardFor = (scope: Scope, board: string) =>
+  isBoardName(board) && (!("practice" in scope) || board.startsWith("design:"));
 
 /** Creates the document with its starter code the first time anyone opens it. */
 export const openDoc = mutation({
@@ -131,7 +135,7 @@ export const pullBoard = query({
   args: { scope: scopeArg, board: v.string() },
   handler: async (ctx, args) => {
     const scope = await requireWorkspace(ctx, args.scope, "read");
-    if ("practice" in args.scope || !isBoardName(args.board)) throw denied();
+    if (!isBoardFor(args.scope, args.board)) throw denied();
     const rows = await ctx.db
       .query("boardElements")
       .withIndex("by_board_element", (q) => q.eq("scope", scope).eq("board", args.board))
@@ -161,7 +165,7 @@ export const pushBoard = mutation({
   },
   handler: async (ctx, args) => {
     const scope = await requireWorkspace(ctx, args.scope, "write");
-    if ("practice" in args.scope || !isBoardName(args.board)) throw denied();
+    if (!isBoardFor(args.scope, args.board)) throw denied();
     if (args.elements.length > 400) fail("That is too many shapes at once.");
 
     let size = await ctx.db

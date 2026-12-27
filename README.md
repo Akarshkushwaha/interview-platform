@@ -25,7 +25,7 @@ One room for technical interviews. You and the candidate write code in the same 
 
 **Around it**
 
-- **Practice on your own.** Anyone signed in can pick a question and solve it without an interviewer. Your code is kept, solved questions get a tick, each topic has a progress bar, and solving something every day builds a streak. Nobody else can see any of it.
+- **Practice on your own.** Anyone signed in can pick a question and solve it without an interviewer. Your code is kept, solved questions get a tick, each topic has a progress bar, and solving something every day builds a streak. Nobody else can see any of it. System design problems can be practised too: functional and non-functional requirements beside your own board and notes.
 - **Profile.** A headline, bio and LinkedIn, GitHub and portfolio links, above a heat map of the year. Each square is a day, darker for more questions, and picking one lists what you solved. Only you can see it.
 - **Scheduling.** Book by email, reschedule, cancel, or start a room straight away. The interview appears for the candidate once they sign in with that address, or you can send them a single-use invite link.
 - **Take-home assignments.** Set a task with a deadline. The candidate works in the editor and board or links a repository. After they submit, you score it privately and book an interview that opens with a copy of their work.

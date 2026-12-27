@@ -73,6 +73,11 @@ export interface DesignPrompt {
   topic: string;
   minutes: number;
   brief: string;
+  /** Missing on the blank sheet. */
+  difficulty?: "Easy" | "Medium" | "Hard";
+  /** What the system must do. */
+  features: string[];
+  /** How big, fast and reliable it must be. */
   requirements: string[];
   probes: string[];
 }
@@ -84,6 +89,7 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Write your own",
     minutes: 45,
     brief: "A blank sheet. Use it for a problem of your own, or to explain an idea.",
+    features: [],
     requirements: [],
     probes: [],
   },
@@ -93,6 +99,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Warm-up",
     minutes: 35,
     brief: "Design a service that turns long links into short ones and redirects visitors.",
+    difficulty: "Easy",
+    features: ["Paste a long link and get a short one back", "Opening the short link sends the visitor to the original page", "A person can choose their own short name, if it is free", "The owner can see how often a link was opened"],
     requirements: ["100 million new links a month", "Reads outnumber writes 100 to 1", "Links never change once created"],
     probes: ["How are short codes generated without collisions?", "What happens when one link goes viral?", "How would you count clicks?"],
   },
@@ -102,6 +110,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Warm-up",
     minutes: 30,
     brief: "Design a leaderboard for an online game that shows the top players and your own rank.",
+    difficulty: "Easy",
+    features: ["A finished game adds its score to the player's total", "Anyone can see the top players", "A player can see their own rank and who is just above and below", "Boards exist for today, this week and all time"],
     requirements: [
       "25 million players, 2 million active at once",
       "A new score shows up within a second",
@@ -119,6 +129,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Warm-up",
     minutes: 35,
     brief: "Design the suggestions that appear under a search box while someone types.",
+    difficulty: "Easy",
+    features: ["Typing shows up to ten likely searches", "The most popular matches come first", "Picking a suggestion runs that search", "Trending searches start to appear without a restart"],
     requirements: [
       "5 billion searches a day",
       "Suggestions appear within 100 ms",
@@ -136,6 +148,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Social and messaging",
     minutes: 45,
     brief: "Design a messaging app with one-to-one and group conversations.",
+    difficulty: "Medium",
+    features: ["Send text messages to one person or a group", "See whether a message was sent, delivered and read", "Messages sent while you were offline arrive when you return", "See who is online"],
     requirements: ["50 million daily users", "Groups of up to 500 people", "Messages arrive in order and survive a lost connection"],
     probes: ["How does a message reach someone who is offline?", "Where does ordering get decided?", "How do you show who is online?"],
   },
@@ -145,6 +159,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Social and messaging",
     minutes: 45,
     brief: "Design the home feed of a social app: people follow others and see their newest posts first.",
+    difficulty: "Medium",
+    features: ["Follow and unfollow other people", "Publish a post with text and pictures", "Scroll a feed of posts from the people you follow, newest first", "Like and comment on a post"],
     requirements: ["200 million daily users", "The feed opens in under 300 ms", "A new post reaches followers within a few seconds"],
     probes: ["Do you build a feed when someone posts, or when someone reads?", "What changes for an account with 50 million followers?", "How do you load the next page without repeats?"],
   },
@@ -154,6 +170,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Social and messaging",
     minutes: 35,
     brief: "Design one service that other teams use to send push messages, emails and texts.",
+    difficulty: "Easy",
+    features: ["Other services ask for a push message, email or text through one API", "People choose which messages they want and when", "A message can be scheduled for later", "Senders can check whether a message was delivered"],
     requirements: ["10 million messages a day, with sudden peaks", "Login codes arrive within seconds", "Nobody gets the same message twice"],
     probes: ["What do you do when the email provider is down?", "How do urgent messages get past a large campaign?", "Where do people's preferences and quiet hours fit in?"],
   },
@@ -163,6 +181,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Social and messaging",
     minutes: 45,
     brief: "Design video calls for small teams, with screen sharing and recording.",
+    difficulty: "Hard",
+    features: ["Start a call and invite others with a link", "See and hear everyone, and mute yourself", "Share your screen", "Record a call and watch it later"],
     requirements: [
       "Up to 50 people in one call",
       "Voice delay under 200 ms",
@@ -180,6 +200,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Shopping, travel and money",
     minutes: 45,
     brief: "Design the part of a ride app that matches a rider with a nearby driver.",
+    difficulty: "Hard",
+    features: ["A rider asks for a trip from one place to another", "A nearby free driver is offered the trip and may refuse", "The next driver is asked if there is no answer", "The rider watches the driver approach on a map"],
     requirements: ["Drivers report location every 4 seconds", "A match within 3 seconds", "A driver is never offered to two riders at once"],
     probes: ["How do you find nearby drivers quickly?", "How do you stop double booking?", "What breaks first in a busy city?"],
   },
@@ -189,6 +211,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Shopping, travel and money",
     minutes: 45,
     brief: "Design a site that sells numbered seats for concerts and films.",
+    difficulty: "Medium",
+    features: ["Browse shows and see which seats are free", "Hold chosen seats while paying", "Pay and receive a ticket", "Cancel a booking and free the seats"],
     requirements: ["A popular show sells out in minutes", "A seat is held for 10 minutes while someone pays", "The same seat is never sold twice"],
     probes: ["How is a seat held, and what frees it?", "What if the payment succeeds but your server crashes?", "How do you keep the site fair when a million people arrive at once?"],
   },
@@ -198,6 +222,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Shopping, travel and money",
     minutes: 45,
     brief: "Design the service an online shop uses to charge cards and give refunds.",
+    difficulty: "Hard",
+    features: ["Charge a card for an order", "Refund all or part of a payment", "Ask what happened to any payment", "Tell the shop when a payment succeeds or fails"],
     requirements: [
       "1,000 payments a second at peak",
       "A customer is never charged twice",
@@ -215,6 +241,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Shopping, travel and money",
     minutes: 45,
     brief: "Design an app where people order from restaurants and follow the courier on a map.",
+    difficulty: "Medium",
+    features: ["Browse restaurants nearby and their menus", "Order and pay", "The restaurant accepts the order and marks it ready", "A courier is assigned and can be followed on a map"],
     requirements: [
       "1 million orders a day, most of them at lunch and dinner",
       "Courier position updates every 5 seconds",
@@ -232,6 +260,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Media and files",
     minutes: 45,
     brief: "Design a service where people upload videos and others watch them on any device.",
+    difficulty: "Hard",
+    features: ["Upload a video with a title", "Watch a video and skip to any point", "Continue where you stopped on another device", "Search for videos"],
     requirements: ["500 hours of video uploaded every minute", "Playback starts within 2 seconds", "Works on slow mobile networks"],
     probes: ["What happens between upload and first play?", "How does quality change with the viewer's connection?", "How do you keep storage and delivery costs down?"],
   },
@@ -241,6 +271,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Media and files",
     minutes: 45,
     brief: "Design an editor where several people type in the same document at the same time.",
+    difficulty: "Hard",
+    features: ["Create a document and share it with others", "Edit together and see each other's cursors", "Go back to an earlier version", "Control who may read and who may edit"],
     requirements: ["Up to 50 people in one document", "Typing appears for others within 200 ms", "Work done offline is not lost"],
     probes: ["Two people type in the same place at the same moment. What happens?", "What do you store: the text, the edits, or both?", "How do you show cursors without overloading the database?"],
   },
@@ -250,6 +282,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Media and files",
     minutes: 45,
     brief: "Design a service that keeps a folder in sync across a person's devices and lets them share files.",
+    difficulty: "Hard",
+    features: ["Upload, download, move and delete files", "Changes appear on the person's other devices", "Share a file or folder with someone", "Restore an earlier version of a file"],
     requirements: [
       "50 million users with 10 GB each",
       "Files up to 5 GB, and uploads can continue after a break",
@@ -267,6 +301,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 30,
     brief: "Design a limiter that protects a public API running in several regions.",
+    difficulty: "Easy",
+    features: ["Count requests for each customer and endpoint", "Refuse requests over the limit and say when to try again", "Change a limit without a restart", "Tell a customer how much of their limit is left"],
     requirements: ["Different limits per customer", "Adds under 5 ms to each request", "Keeps working if its store is down"],
     probes: ["Which algorithm, and why?", "How strict must the count be across regions?", "Fail open or fail closed?"],
   },
@@ -276,6 +312,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 40,
     brief: "Design an in-memory cache that many services share to take load off their databases.",
+    difficulty: "Medium",
+    features: ["Get, set and delete a value by its key", "Each value can expire after a set time", "Old values make room when memory is full", "Machines can be added or removed while it runs"],
     requirements: [
       "1 million reads a second",
       "Answers in under 2 ms",
@@ -293,6 +331,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 40,
     brief: "Design a system that runs jobs at a set time, once or again and again.",
+    difficulty: "Medium",
+    features: ["Create a job to run once or on a repeating schedule", "Cancel or pause a job", "Retry a failed job", "See the history and result of every run"],
     requirements: [
       "10 million jobs a day",
       "A job starts within 5 seconds of its time",
@@ -310,6 +350,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 45,
     brief: "Design a system that collects numbers from servers, draws graphs and warns people when something is wrong.",
+    difficulty: "Medium",
+    features: ["Servers report numbers such as CPU and error count", "Draw graphs over any time range", "Define a rule that raises an alert", "Send the alert to the person on duty"],
     requirements: [
       "100,000 servers, each sending 100 numbers every 10 seconds",
       "Graphs for the last day open within a second",
@@ -327,6 +369,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 45,
     brief: "Design a crawler that visits web pages and stores them for a search engine.",
+    difficulty: "Medium",
+    features: ["Start from a list of addresses and follow their links", "Store the content of each page", "Obey each site's rules for robots", "Skip pages whose content was already stored"],
     requirements: [
       "1 billion pages a month",
       "No site gets more than one request a second from you",
@@ -344,6 +388,8 @@ export const DESIGN_PROMPTS: DesignPrompt[] = [
     topic: "Infrastructure",
     minutes: 45,
     brief: "Design a site where people submit code and it is tested automatically in many languages.",
+    difficulty: "Medium",
+    features: ["Pick a problem and submit code in a chosen language", "Run it against hidden tests with time and memory limits", "Show which verdict it got and why", "Rank contestants during a contest"],
     requirements: [
       "100,000 submissions in the first minutes of a contest",
       "A result within 10 seconds",
@@ -392,6 +438,7 @@ export const ASSIGNMENT_TEMPLATES: AssignmentTemplate[] = [
 export function starterFor(name: string): string | null {
   const parts = name.split(":");
   const [kind, id, lang] = parts;
+  if (kind === "notes" && parts.length === 2) return DESIGN_PROMPTS.some((p) => p.id === id) ? "" : null;
   if (kind === "question" && parts.length === 2) return isOwnQuestion(id) || id === OPEN_BOARD ? "" : null;
   if (kind === "code" && parts.length === 3) {
     if (!LANGUAGE_IDS.includes(lang as LanguageId)) return null;

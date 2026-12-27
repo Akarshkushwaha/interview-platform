@@ -912,17 +912,40 @@ describe("practice", () => {
     expect((await candidate.query(api.practice.mine, {})).days).toEqual([day()]);
   });
 
-  it("only takes real questions, runnable languages and code files", async () => {
+  it("only takes real questions, runnable languages and practice files", async () => {
     await expect(candidate.mutation(api.practice.record, run({ questionId: "nope" }))).rejects.toThrow(/unknown/i);
     for (const language of ["java", "cpp", "notepad"]) {
       await expect(candidate.mutation(api.practice.record, run({ language }))).rejects.toThrow(/cannot be run/i);
     }
     await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "code:nope:python" })).rejects.toThrow(/access/i);
     await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "assignment:python" })).rejects.toThrow(/access/i);
-    await expect(candidate.query(api.workspace.pullBoard, { scope, board: "design:chat" })).rejects.toThrow(/access/i);
-    await expect(
-      candidate.mutation(api.workspace.pushBoard, { scope, board: "design:chat", elements: [] })
-    ).rejects.toThrow(/access/i);
+    for (const board of ["assignment", "design:nope"]) {
+      await expect(candidate.query(api.workspace.pullBoard, { scope, board })).rejects.toThrow(/access/i);
+      await expect(candidate.mutation(api.workspace.pushBoard, { scope, board, elements: [] })).rejects.toThrow(/access/i);
+    }
+    await expect(candidate.mutation(api.workspace.openDoc, { scope, name: "notes:nope" })).rejects.toThrow(/access/i);
+  });
+
+  it("keeps design drawings and notes private, and removes them with the account", async () => {
+    vi.useFakeTimers();
+    const board = "design:chat";
+    for (const person of [candidate, stranger]) {
+      await person.mutation(api.workspace.pushBoard, { scope, board, elements: [drawing()] });
+      await person.mutation(api.workspace.openDoc, { scope, name: "notes:chat" });
+    }
+    await candidate.mutation(api.workspace.pushDoc, { scope, name: "notes:chat", update: textUpdate("my plan") });
+    expect(await candidate.query(api.workspace.pullBoard, { scope, board })).toHaveLength(1);
+    expect(await host.query(api.workspace.pullBoard, { scope, board })).toEqual([]);
+    expect(await host.query(api.workspace.pullDoc, { scope, name: "notes:chat" })).toBeNull();
+    await t.mutation(internal.users.deleteFromWebhook, { clerkId: "candidate" });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+    const left = await t.run(async (ctx) => ({
+      shapes: (await ctx.db.query("boardElements").collect()).map((r) => r.scope),
+      sizes: (await ctx.db.query("boards").collect()).map((r) => r.scope),
+      docs: (await ctx.db.query("docs").collect()).map((r) => r.scope),
+    }));
+    expect(left).toEqual({ shapes: ["p:stranger"], sizes: ["p:stranger"], docs: ["p:stranger"] });
   });
 
   it("is removed with the account, and nobody else's is", async () => {

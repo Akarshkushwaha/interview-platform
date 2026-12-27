@@ -24,6 +24,7 @@ function describe(kind: "doc" | "board", name: string) {
   }
   const parts = name.split(":");
   const own = OWN_QUESTIONS.find((q) => q.id === parts[1]);
+  if (parts[0] === "notes") return `Notes: ${DESIGN_PROMPTS.find((p) => p.id === parts[1])?.title ?? "Design"}`;
   if (parts[0] === "question") return `Question: ${own?.title ?? "Design board"}`;
   if (parts[0] === "assignment") return `Assignment, ${languageName(parts[1])}`;
   return `${(own ?? CODING_QUESTIONS.find((q) => q.id === parts[1]))?.title ?? "Code"}, ${languageName(parts[2])}`;
@@ -66,7 +67,7 @@ export function WorkViewer({ scope, emptyText }: { scope: Scope; emptyText: stri
             key={current.name}
             scope={scope}
             name={current.name}
-            language={current.name.startsWith("question:") ? "notepad" : (current.name.split(":").at(-1) as LanguageId)}
+            language={/^(question|notes):/.test(current.name) ? "notepad" : (current.name.split(":").at(-1) as LanguageId)}
             editable={false}
           />
         ) : (
